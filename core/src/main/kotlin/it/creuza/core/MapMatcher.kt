@@ -18,13 +18,15 @@ class MatchResult(val pts: List<MatchedPt>, val unmatched: List<Span>) {
 class MatchParams(
     val step: Double = 30.0, val sigma: Double = 14.0, val radius: Double = 55.0, val beta: Double = 18.0,
     val offCost: Double = 3.2, val switchCost: Double = 5.0, val maxCandidates: Int = 7,
+    /** Deviazione ammessa in proporzione alla distanza in linea d'aria, per punti radi. */
+    val rel: Double = 0.0,
 ) {
     companion object {
         val GPX = MatchParams()
-        val SPARSE = MatchParams(step = 1e9, sigma = 28.0, radius = 90.0, beta = 90.0, offCost = 5.0, switchCost = 5.0)
+        val SPARSE = MatchParams(step = 1e9, sigma = 28.0, radius = 90.0, beta = 90.0, offCost = 5.0, switchCost = 5.0, rel = 0.5)
         /** Matita: [tol] è l'incertezza del dito in metri, che dipende dallo zoom. */
         fun pencil(tol: Double) = MatchParams(step = (tol * 1.5).coerceIn(25.0, 150.0), sigma = tol, radius = (tol * 3).coerceIn(50.0, 350.0),
-            beta = tol * 1.2, offCost = 7.0, switchCost = 7.0, maxCandidates = 9)
+            beta = tol * 1.2, offCost = 7.0, switchCost = 7.0, maxCandidates = 9, rel = 0.2)
     }
 }
 
@@ -126,7 +128,7 @@ class MapMatcher(private val g: TrailGraph) {
                     for (b in cur.indices) {
                         val d = reach.to(cur[b])
                         if (d == Double.MAX_VALUE) continue
-                        val c = base + abs(d - straight) / m.beta + emission(cur[b], m)
+                        val c = base + abs(d - straight) / (m.beta + m.rel * straight) + emission(cur[b], m)
                         if (c < nc[b]) { nc[b] = c; bk[b] = a }
                     }
                     val c = base + m.switchCost + m.offCost

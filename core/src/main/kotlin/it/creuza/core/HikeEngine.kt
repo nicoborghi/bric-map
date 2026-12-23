@@ -47,7 +47,7 @@ class HikeState(
  * Motore dell'escursione, senza dipendenze da Android. Lo stesso codice gira in cammino, al recupero dopo
  * una chiusura (rileggendo i dati salvati), nel simulatore e quando si corregge un'uscita passata.
  */
-class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode: GpsMode = GpsMode.BALANCED, private val dem: Elevation? = null, private val learn: Boolean = true) {
+class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode: GpsMode = GpsMode.BALANCED, private val dem: Elevation? = null, private var learn: Boolean = true) {
     var route: Route? = route; private set
     private var time = route?.let { TimeProfile(it, pace) }
     private var filter = route?.let { ProgressFilter(it, time!!) }
@@ -167,6 +167,12 @@ class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode:
         val r = route
         // sul percorso si registra la posizione agganciata, il punto grezzo resta nel database
         val p = if (s >= 0 && r != null) r.at(s) else null
+        // fra due posizioni vicine sul percorso la traccia segue il sentiero, senza tagliare le curve
+        val l = track.lastOrNull()
+        if (l != null && r != null && s >= 0 && l.s >= 0 && abs(s - l.s) in 30.0..400.0) {
+            val k = (abs(s - l.s) / 20).toInt()
+            for (i in 1 until k) { val x = lerp(l.s, s, i.toDouble() / k); val q = r.at(x); track += TrackPt(l.t + (f.t - l.t) * i / k, q.lat, q.lon, q.ele, x, false) }
+        }
         val z = p?.ele ?: dem?.at(f.lat, f.lon)?.takeIf { !it.isNaN() } ?: f.ele
         track += TrackPt(f.t, p?.lat ?: f.lat, p?.lon ?: f.lon, z, s, false)
         clean = f
@@ -249,7 +255,7 @@ class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode:
 
     companion object {
         /** Ricostruisce lo stato da dati grezzi, eventi e correzioni. */
-        fun replay(route: Route?, pace: PaceModel, start: Long, mode: GpsMode, dem: Elevation?, fixes: List<Fix>, events: List<HikeEvent>, edits: List<Edit> = emptyList(), learn: Boolean = false): HikeEngine {
+        fun replay(route: Route?, pace: PaceModel, start: Long, mode: GpsMode, dem: Elevation?, fixes: List<Fix>, events: List<HikeEvent>, edits: List<Edit> = emptyList(), learn: Boolean = false, thenLearn: Boolean = learn): HikeEngine {
             var a = start; var b = Long.MAX_VALUE
             val drops = ArrayList<Edit.Drop>(); val here = ArrayList<HikeEvent>(); val pz = ArrayList<Edit.SetPause>()
             for (e in edits) when (e) { is Edit.Trim -> { a = max(a, e.from); b = minOf(b, e.to) }; is Edit.Drop -> drops += e; is Edit.WasHere -> here += HikeEvent.Here(e.t, e.s); is Edit.SetPause -> pz += e }
@@ -267,6 +273,7 @@ class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode:
                 if (p.paused) out += Pause(max(p.from, a), p.to)
                 en.pauses.pauses.clear(); en.pauses.pauses += out.sortedBy { it.from }
             }
+            en.learn = thenLearn; en.learnFrom = null
             return en
         }
     }

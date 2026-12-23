@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 val keys = Properties().apply {
     val f = file(System.getenv("CREUZA_KEYSTORE_PROPERTIES") ?: "${rootDir}/keystore.properties")
@@ -10,7 +11,7 @@ val keys = Properties().apply {
 }
 android {
     namespace = "it.creuza.app"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "it.creuza.app"
         minSdk = 26
@@ -37,8 +38,8 @@ android {
     androidResources { noCompress += listOf("pmtiles", "graph", "dem") }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    testOptions { unitTests { isIncludeAndroidResources = true } }
-    lint { abortOnError = true; checkReleaseBuilds = false }
+    testOptions { unitTests { isIncludeAndroidResources = true; all { it.maxParallelForks = 4; it.maxHeapSize = "2g" } } }
+    lint { abortOnError = true; checkReleaseBuilds = false; checkDependencies = true; disable += setOf("MissingTranslation") }
 }
 dependencies {
     implementation(project(":core"))
@@ -54,5 +55,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("androidx.compose.ui:ui-test-manifest")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("androidx.test:core:1.7.0")
 }

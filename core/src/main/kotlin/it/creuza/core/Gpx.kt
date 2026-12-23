@@ -83,8 +83,9 @@ object Gpx {
         // Niente entità esterne
         override fun resolveEntity(publicId: String?, systemId: String?) = InputSource(StringReader(""))
 
-        override fun startElement(uri: String?, localName: String?, qName: String, a: Attributes) {
-            val n = qName.substringAfter(':').lowercase()
+        override fun startElement(uri: String?, localName: String?, qName: String?, a: Attributes) {
+            // il parser di Android può lasciare vuoto uno dei due nomi
+            val n = qName.orEmpty().ifEmpty { localName.orEmpty() }.substringAfter(':').lowercase()
             path += n; text.setLength(0)
             when (n) {
                 "trkseg" -> tracks += ArrayList<Pt>()
@@ -99,8 +100,8 @@ object Gpx {
 
         override fun characters(ch: CharArray, start: Int, length: Int) { text.append(ch, start, length) }
 
-        override fun endElement(uri: String?, localName: String?, qName: String) {
-            val n = qName.substringAfter(':').lowercase()
+        override fun endElement(uri: String?, localName: String?, qName: String?) {
+            val n = qName.orEmpty().ifEmpty { localName.orEmpty() }.substringAfter(':').lowercase()
             val parent = path.getOrNull(path.size - 2)
             val v = text.toString().trim()
             when (n) {

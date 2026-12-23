@@ -1,0 +1,124 @@
+schema_name: Creuza
+schema_description: Mappa escursionistica compatta
+attribution: '© OpenStreetMap contributors · TINITALY/1.1 INGV'
+args:
+  work: { description: cartella di lavoro, default: work }
+sources:
+  osm: { type: osm, local_path: '${ args.work + "/region.osm.pbf" }' }
+  sea: { type: geopackage, local_path: '${ args.work + "/sea.gpkg" }' }
+  contours: { type: geopackage, local_path: '${ args.work + "/contours.gpkg" }' }
+  trails: { type: geojson, local_path: '${ args.work + "/trails.geojson" }' }
+  poi: { type: geojson, local_path: '${ args.work + "/poi.geojson" }' }
+layers:
+- id: land
+  features:
+  - source: osm
+    geometry: polygon
+    min_zoom: 9
+    min_size: 2
+    include_when: { landuse: [forest, vineyard, orchard, meadow, farmland, residential, industrial, commercial, quarry], natural: [wood, scrub, heath, grassland, bare_rock, scree, beach, shingle] }
+    attributes:
+    - { key: kind, value: '${ coalesce(feature.tags.natural, feature.tags.landuse) }' }
+- id: water
+  features:
+  - source: sea
+    geometry: polygon
+    attributes: [ { key: kind, value: sea } ]
+  - source: osm
+    geometry: polygon
+    min_zoom: 9
+    include_when: { natural: water, waterway: riverbank }
+    attributes: [ { key: kind, value: lake } ]
+- id: waterway
+  features:
+  - source: osm
+    geometry: line
+    min_zoom: 11
+    include_when: { waterway: [river, stream, canal] }
+    attributes:
+    - { key: kind, tag_value: waterway }
+    - { key: name, tag_value: name, min_zoom: 13 }
+- id: contour
+  features:
+  - source: contours
+    geometry: line
+    min_zoom: 12
+    attributes:
+    - { key: ele, tag_value: ele, type: integer }
+- id: building
+  features:
+  - source: osm
+    geometry: polygon
+    min_zoom: 14
+    include_when: { building: __any__ }
+- id: road
+  features:
+  - source: osm
+    geometry: line
+    min_zoom: 7
+    include_when: { highway: [motorway, trunk, primary] }
+    attributes: [ { key: kind, value: major }, { key: name, tag_value: name, min_zoom: 13 } ]
+  - source: osm
+    geometry: line
+    min_zoom: 10
+    include_when: { highway: [secondary, tertiary] }
+    attributes: [ { key: kind, value: medium }, { key: name, tag_value: name, min_zoom: 13 } ]
+  - source: osm
+    geometry: line
+    min_zoom: 12
+    include_when: { highway: [unclassified, residential, service, living_street, pedestrian, cycleway, motorway_link, trunk_link, primary_link, secondary_link] }
+    attributes: [ { key: kind, value: minor }, { key: name, tag_value: name, min_zoom: 14 } ]
+  - source: osm
+    geometry: line
+    min_zoom: 12
+    include_when: { highway: track }
+    attributes: [ { key: kind, value: track } ]
+  - source: osm
+    geometry: line
+    min_zoom: 12
+    include_when: { highway: [path, footway, bridleway, steps, via_ferrata] }
+    attributes:
+    - { key: kind, value: path }
+    - { key: sac, tag_value: sac_scale }
+    - { key: name, tag_value: name, min_zoom: 14 }
+- id: rail
+  features:
+  - source: osm
+    geometry: line
+    min_zoom: 11
+    include_when: { railway: [rail, narrow_gauge, funicular] }
+- id: trail
+  features:
+  - source: trails
+    geometry: line
+    min_zoom: 10
+    attributes:
+    - { key: sym, tag_value: sym }
+    - { key: ref, tag_value: ref }
+- id: poi
+  features:
+  - source: poi
+    geometry: point
+    min_zoom: 7
+    include_when: { place: [city, town] }
+    attributes: [ { key: kind, tag_value: place }, { key: name, tag_value: name } ]
+  - source: poi
+    geometry: point
+    min_zoom: 11
+    include_when: { place: [village] }
+    attributes: [ { key: kind, tag_value: place }, { key: name, tag_value: name } ]
+  - source: poi
+    geometry: point
+    min_zoom: 12
+    include_when: { kind: [peak, saddle, hut, bivouac] }
+    attributes: [ { key: kind, tag_value: kind }, { key: name, tag_value: name }, { key: ele, tag_value: ele } ]
+  - source: poi
+    geometry: point
+    min_zoom: 13
+    include_when: { kind: [water, water_unknown, view] }
+    attributes: [ { key: kind, tag_value: kind }, { key: name, tag_value: name } ]
+  - source: poi
+    geometry: point
+    min_zoom: 13
+    include_when: { place: [hamlet, suburb] }
+    attributes: [ { key: kind, tag_value: place }, { key: name, tag_value: name } ]

@@ -4,7 +4,7 @@
 1. Installa e apri. Completa il benvenuto: la mappa si prepara e arriva a "pronta anche senza rete".
 2. Esplora: si vedono sentieri, ombre e **simboli dei segnavia**? Scorri, ingrandisci, cerca "Monte Antola".
 3. Matita: segui un sentiero col dito. Il tratto si aggancia? Tocca "Usa questo percorso".
-4. Apri un GPX scaricato da un sito, dal file manager, con "Apri con Crêuza".
+4. Apri un GPX scaricato da un sito, dal file manager, con "Apri con Gîu".
 
 **Fuori, in modalità aereo (8 minuti)**
 5. Disegna un giro breve vicino a casa, tocca Parti, concedi i permessi. La posizione arriva entro un minuto o due?
@@ -16,7 +16,7 @@
 
 **Alla fine (2 minuti)**
 11. Termina. Guarda riepilogo e cartolina, con e senza foto, e condividila.
-12. Dove sono: coordinate giuste? "Componi il 112" deve **solo** aprire il tastierino: non chiamare.
+12. Dove sono: la mappa mostra il punto giusto? "Copia" mette le coordinate negli appunti?
 13. Impostazioni › Esporta.
 
 Se qualcosa non va, segna il numero del punto e cosa hai visto.

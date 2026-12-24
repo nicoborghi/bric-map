@@ -1,0 +1,40 @@
+schema_name: GiuMondo
+schema_description: Mappa del mondo a bassa risoluzione
+attribution: 'Natural Earth'
+args:
+  work: { description: cartella di lavoro, default: work }
+sources:
+  land: { type: geopackage, local_path: '${ args.work + "/land.gpkg" }' }
+  lake: { type: geopackage, local_path: '${ args.work + "/lake.gpkg" }' }
+  river: { type: geopackage, local_path: '${ args.work + "/river.gpkg" }' }
+  urban: { type: geopackage, local_path: '${ args.work + "/urban.gpkg" }' }
+  road: { type: geopackage, local_path: '${ args.work + "/road.gpkg" }' }
+  border: { type: geopackage, local_path: '${ args.work + "/border.gpkg" }' }
+  region: { type: geopackage, local_path: '${ args.work + "/region.gpkg" }' }
+  label: { type: geopackage, local_path: '${ args.work + "/label.gpkg" }' }
+layers:
+- id: land
+  features: [ { source: land, geometry: polygon } ]
+- id: lake
+  features: [ { source: lake, geometry: polygon, min_zoom: 2 } ]
+- id: river
+  features: [ { source: river, geometry: line, min_zoom: 4 } ]
+- id: urban
+  features: [ { source: urban, geometry: polygon, min_zoom: 6 } ]
+- id: road
+  features:
+  - { source: road, geometry: line, min_zoom: 5, include_when: { kind: major }, attributes: [ { key: kind, tag_value: kind } ] }
+  - { source: road, geometry: line, min_zoom: 7, include_when: { kind: medium }, attributes: [ { key: kind, tag_value: kind } ] }
+- id: border
+  features:
+  - { source: border, geometry: line, attributes: [ { key: kind, value: country } ] }
+  - { source: region, geometry: line, min_zoom: 5, attributes: [ { key: kind, value: region } ] }
+- id: label
+  features:
+  - { source: label, geometry: point, min_zoom: 1, include_when: { z: '1' }, attributes: [ { key: kind, tag_value: kind }, { key: name, tag_value: name } ] }
+  - { source: label, geometry: point, min_zoom: 2, include_when: { z: '2' }, attributes: [ { key: kind, tag_value: kind }, { key: name, tag_value: name } ] }
+  - { source: label, geometry: point, min_zoom: 3, include_when: { z: '3' }, attributes: [ { key: kind, tag_value: kind }, { key: name, tag_value: name } ] }
+  - { source: label, geometry: point, min_zoom: 4, include_when: { z: '4' }, attributes: [ { key: kind, tag_value: kind }, { key: name, tag_value: name } ] }
+  - { source: label, geometry: point, min_zoom: 5, include_when: { z: '5' }, attributes: [ { key: kind, tag_value: kind }, { key: name, tag_value: name } ] }
+  - { source: label, geometry: point, min_zoom: 6, include_when: { z: '6' }, attributes: [ { key: kind, tag_value: kind }, { key: name, tag_value: name } ] }
+  - { source: label, geometry: point, min_zoom: 7, include_when: { z: '7' }, attributes: [ { key: kind, tag_value: kind }, { key: name, tag_value: name } ] }

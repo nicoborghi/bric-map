@@ -5,6 +5,7 @@ local.properties
 *.keystore
 keystore.properties
 *.pmtiles
+!/app/src/main/assets/mondo.pmtiles
 *.osm.pbf
 *.apk
 .idea/

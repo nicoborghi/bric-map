@@ -36,7 +36,18 @@ def style(c):
         L.append(d)
 
     kind = lambda *k: ["in", ["get", "kind"], ["literal", list(k)]]
-    add("bg", "background", paint={"background-color": c["land"]})
+    # mondo a bassa risoluzione (Natural Earth): si vede ovunque non ci sia una zona scaricata
+    W = lambda *a, **k: add(*a, **k, src="world")
+    add("bg", "background", paint={"background-color": c["sea"]})
+    W("world-land", "fill", "land", paint={"fill-color": c["land"]})
+    W("world-urban", "fill", "urban", paint={"fill-color": c["town"]}, minz=6)
+    W("world-lake", "fill", "lake", paint={"fill-color": c["lake"]}, minz=2)
+    W("world-river", "line", "river", paint={"line-color": c["stream"], "line-width": z((4, .3), (8, 1.2))}, minz=4)
+    W("world-road", "line", "road", paint={"line-color": c["casing"], "line-width": z((5, .4), (9, 1.8))}, minz=5)
+    W("world-region", "line", "border", ["==", ["get", "kind"], "region"], paint={"line-color": c["contour"], "line-width": 0.7, "line-opacity": .6, "line-dasharray": [3, 2]}, minz=5)
+    W("world-border", "line", "border", ["==", ["get", "kind"], "country"], paint={"line-color": c["contour2"], "line-width": z((1, .5), (7, 1.6))})
+    # sotto le zone scaricate si copre la costa approssimativa del mondo
+    L.append({"id": "cover", "type": "fill", "source": "cover", "minzoom": 7, "paint": {"fill-color": c["land"], "fill-antialias": False}})
     for n, ks, col in (("grass", ("meadow", "grassland", "farmland", "orchard", "vineyard"), "grass"), ("scrub", ("scrub", "heath"), "scrub"),
                        ("wood", ("wood", "forest"), "wood"), ("rock", ("bare_rock", "scree", "quarry"), "rock"),
                        ("town", ("residential", "industrial", "commercial"), "town"), ("sand", ("beach", "shingle"), "sand")):
@@ -79,11 +90,21 @@ def style(c):
     add("peak", "symbol", "poi", ["==", ["get", "kind"], "peak"],
         {"icon-image": "poi|peak", "icon-size": 0.6, "text-field": ele, "text-font": M, "text-size": 11, "text-offset": [0, .8], "text-anchor": "top", "text-optional": True},
         {"text-color": c["text"], **halo}, 12)
+    out = ["!", ["within", "{OUTLINE}"]]
+    for k, f, size in (("country", M, z((1, 10), (6, 18), base=1)), ("city", R, z((4, 10), (9, 14), base=1)), ("capital", M, z((3, 11), (9, 17), base=1))):
+        lay = {"text-field": ["get", "name"], "text-font": f, "text-size": size, "text-max-width": 8, "text-padding": 4}
+        pt = {"text-color": c["contour2"] if k == "country" else c["text"], **halo}
+        W("world-" + k, "symbol", "label", ["==", ["get", "kind"], k], lay, pt)
+        L[-1]["maxzoom"] = 7
+        if k != "country":
+            W(f"world-{k}-near", "symbol", "label", ["all", ["==", ["get", "kind"], k], out], lay, pt, 7)
     for k, mz, s in (("hamlet", 13.5, 11), ("suburb", 13, 12), ("village", 11, 12.5), ("town", 8.5, 14), ("city", 7, 17)):
         add("place-" + k, "symbol", "poi", ["==", ["get", "kind"], k], {"text-field": ["get", "name"], "text-font": M, "text-size": s, "text-max-width": 8},
             {"text-color": c["text"], **halo}, mz)
-    return {"version": 8, "name": "Crêuza", "glyphs": "asset://fonts/{fontstack}/{range}.pbf",
-            "sources": {"map": {"type": "vector", "url": "{MAP}", "attribution": "© OpenStreetMap contributors"},
+    return {"version": 8, "name": "Gîu", "glyphs": "asset://fonts/{fontstack}/{range}.pbf",
+            "sources": {"world": {"type": "vector", "url": "{WORLD}", "attribution": "Natural Earth"},
+                        "cover": {"type": "geojson", "data": {"type": "Feature", "properties": {}, "geometry": "{OUTLINE}"}},
+                        "map": {"type": "vector", "url": "{MAP}", "attribution": "© OpenStreetMap contributors"},
                         "relief": {"type": "raster", "url": "{RELIEF}", "tileSize": 512, "attribution": "TINITALY/1.1 INGV"}}, "layers": L}
 
 

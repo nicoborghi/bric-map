@@ -6,20 +6,20 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 val keys = Properties().apply {
-    val f = file(System.getenv("CREUZA_KEYSTORE_PROPERTIES") ?: "${rootDir}/keystore.properties")
+    val f = file(System.getenv("GIU_KEYSTORE_PROPERTIES") ?: "${rootDir}/keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
 android {
-    namespace = "it.creuza.app"
+    namespace = "it.giu.app"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        applicationId = "it.creuza.app"
+        applicationId = "it.giu.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
-        buildConfigField("String", "REPO", "\"nicoborghi/creuza-map\"")
+        buildConfigField("String", "REPO", "\"nicoborghi/giu-map\"")
     }
     signingConfigs {
         if (keys.isNotEmpty()) create("release") {

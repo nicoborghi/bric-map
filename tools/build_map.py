@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Genera il pacchetto mappa offline di Crêuza da estratti OSM e TINITALY.
+"""Genera il pacchetto mappa offline di Gîu da estratti OSM e TINITALY.
 
-Uso:  CREUZA_DATA=<cartella dati> python build_map.py [passi...]
+Uso:  GIU_DATA=<cartella dati> python build_map.py [passi...]
 Passi: extract dem graph poi contours tiles hillshade package (predefinito: tutti)
 """
 import array, gzip, hashlib, json, math, os, struct, subprocess, sys, zlib
@@ -10,13 +10,21 @@ from pathlib import Path
 
 import numpy as np
 
-REGION = os.environ.get("CREUZA_REGION", "liguria")
-REGION_NAME = os.environ.get("CREUZA_REGION_NAME", "Liguria e confini")
-BBOX = tuple(float(x) for x in os.environ.get("CREUZA_BBOX", "7.35,43.70,10.25,44.75").split(","))
-DATA = Path(os.environ["CREUZA_DATA"])
+REGION = os.environ.get("GIU_REGION", "liguria")
+DATA = Path(os.environ["GIU_DATA"])
+# contorno preparato da regioni.py; senza contorno la zona è un rettangolo
+AREA_FILE = DATA / "regioni" / f"{REGION}.geojson"
+AREA = json.loads(AREA_FILE.read_text()) if AREA_FILE.exists() else None
+REGION_NAME = AREA["properties"]["name"] if AREA else os.environ.get("GIU_REGION_NAME", "Liguria e confini")
+if AREA:
+    _p = [c for poly in AREA["geometry"]["coordinates"] for c in poly[0]]
+    BBOX = (math.floor(min(c[0] for c in _p) * 50) / 50, math.floor(min(c[1] for c in _p) * 50) / 50,
+            math.ceil(max(c[0] for c in _p) * 50) / 50, math.ceil(max(c[1] for c in _p) * 50) / 50)
+else:
+    BBOX = tuple(float(x) for x in os.environ.get("GIU_BBOX", "7.35,43.70,10.25,44.75").split(","))
 WORK, OUT = DATA / "work" / REGION, DATA / "out" / REGION
 HERE = Path(__file__).resolve().parent
-VERSION = os.environ.get("CREUZA_MAP_VERSION", "2026.12")
+VERSION = os.environ.get("GIU_MAP_VERSION", "2026.12")
 
 
 def run(*cmd):
@@ -26,6 +34,12 @@ def run(*cmd):
 
 # ── Estratto OSM ──────────────────────────────────────────────
 def extract():
+    ready = DATA / "regioni" / f"{REGION}.osm.pbf"
+    if AREA and ready.exists():
+        (WORK / "region.osm.pbf").unlink(missing_ok=True)
+        os.link(ready, WORK / "region.osm.pbf")
+        run("osmium", "tags-filter", "--overwrite", WORK / "region.osm.pbf", "w/highway", "r/route=hiking,foot", "-o", WORK / "ways.osm.pbf")
+        return
     parts = []
     jobs = []
     for src in sorted((DATA / "osm").glob("*.osm.pbf")):
@@ -48,7 +62,7 @@ def dem():
     run("gdalbuildvrt", "-q", "-overwrite", WORK / "dem.vrt", *tifs)
     w, s, e, n = BBOX
     run("gdalwarp", "-q", "-overwrite", "-multi", "-wo", "NUM_THREADS=8", "-t_srs", "EPSG:4326", "-te", w, s, e, n,
-        "-tr", 1 / 3600, 1 / 3600, "-r", "average", "-ot", "Float32", "-dstnodata", -9999, WORK / "dem.vrt", WORK / "dem.tif")
+        "-tr", 1 / 3600, 1 / 3600, "-r", "average", "-ot", "Float32", "-dstnodata", -9999, *(["-cutline", AREA_FILE] if AREA else []), WORK / "dem.vrt", WORK / "dem.tif")
     with rasterio.open(WORK / "dem.tif") as r:
         a = r.read(1)
     h, wd = a.shape
@@ -274,6 +288,14 @@ def contours():
     run("gdal_contour", "-q", "-a", "ele", "-i", 50, "-snodata", -9999, "-f", "GPKG", "-nln", "contours", WORK / "dem_c.tif", dst)
 
 
+def poly():
+    """Contorno nel formato .poly di Osmosis, per limitare le tile."""
+    f = WORK / "area.poly"
+    rings = [p[0] for p in AREA["geometry"]["coordinates"]]
+    f.write_text(REGION + "\n" + "".join(f"{i}\n" + "".join(f"  {x} {y}\n" for x, y in r) + "END\n" for i, r in enumerate(rings, 1)) + "END\n")
+    return f
+
+
 def tiles():
     wd = DATA / "water"
     shp = next(wd.rglob("water_polygons.shp"), None)
@@ -284,9 +306,9 @@ def tiles():
     sea = WORK / "sea.gpkg"
     sea.unlink(missing_ok=True)
     run("ogr2ogr", "-f", "GPKG", "-nln", "sea", "-clipsrc", w - .1, s - .1, e + .1, n + .1, sea, shp)
-    run(os.environ.get("CREUZA_JAVA25", "/usr/bin/java"), "-Xmx12g", "-jar", DATA / "tools" / "planetiler.jar", "generate-custom", f"--schema={HERE / 'map_schema.yml'}",
-        f"--work={WORK}", f"--bounds={w},{s},{e},{n}", f"--output={OUT / (REGION + '.pmtiles')}", "--force", "--maxzoom=14",
-        "--threads=16", f"--tmpdir={WORK / 'tmp'}")
+    run(os.environ.get("GIU_JAVA25", "/usr/bin/java"), "-Xmx" + os.environ.get("GIU_XMX", "10g"), "-jar", DATA / "tools" / "planetiler.jar", "generate-custom", f"--schema={HERE / 'map_schema.yml'}",
+        *([f"--polygon={poly()}"] if AREA else []), f"--work={WORK}", f"--bounds={w},{s},{e},{n}", f"--output={OUT / (REGION + '.pmtiles')}", "--force", "--maxzoom=14",
+        "--threads=" + os.environ.get("GIU_THREADS", "12"), f"--tmpdir={WORK / 'tmp'}")
 
 
 def hillshade():
@@ -334,7 +356,7 @@ def hillshade():
                 n += 1
         wr.finalize({"tile_type": TileType.WEBP, "tile_compression": Compression.NONE, "min_zoom": 8, "max_zoom": 12,
                      "min_lon_e7": int(BBOX[0] * 1e7), "min_lat_e7": int(BBOX[1] * 1e7), "max_lon_e7": int(BBOX[2] * 1e7),
-                     "max_lat_e7": int(BBOX[3] * 1e7), "center_zoom": 10, "center_lon_e7": int(8.95 * 1e7), "center_lat_e7": int(44.45 * 1e7)},
+                     "max_lat_e7": int(BBOX[3] * 1e7), "center_zoom": 10, "center_lon_e7": int((BBOX[0] + BBOX[2]) * 5e6), "center_lat_e7": int((BBOX[1] + BBOX[3]) * 5e6)},
                     {"attribution": "TINITALY/1.1 INGV CC BY 4.0"})
     print("hillshade", n, "tile")
 
@@ -345,9 +367,10 @@ def package():
         p = OUT / f"{REGION}{suffix}"
         files.append({"name": p.name, "size": p.stat().st_size, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()})
     m = {"format": 1, "id": REGION, "name": REGION_NAME, "version": VERSION, "bbox": list(BBOX), "files": files,
+         **({"outline": [[c for p in poly[0] for c in p] for poly in AREA["geometry"]["coordinates"]]} if AREA else {}),
          "attribution": "© OpenStreetMap contributors (ODbL) · TINITALY/1.1, INGV (CC BY 4.0)"}
-    (OUT / f"{REGION}.json").write_text(json.dumps(m, indent=1, ensure_ascii=False))
-    print(json.dumps(m, indent=1, ensure_ascii=False), f"\nTotale {sum(x['size'] for x in files) / 1e6:.0f} MB")
+    (OUT / f"{REGION}.json").write_text(json.dumps(m, ensure_ascii=False))
+    print(REGION, f"totale {sum(x['size'] for x in files) / 1e6:.0f} MB")
 
 
 if __name__ == "__main__":

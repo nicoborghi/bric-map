@@ -5,7 +5,7 @@ import qrcode
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-URL = "https://nicoborghi.github.io/creuza-map/"
+URL = "https://nicoborghi.github.io/giu-map/"
 W, H = 1240, 1748
 q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_Q, box_size=20, border=4)
 q.add_data(URL)
@@ -22,7 +22,7 @@ def font(size, w):
 
 
 d.rectangle((0, 0, W, 400), fill="#0F6466")
-d.text((W / 2, 185), "Crêuza", font=font(190, 700), fill="#F6F3EC", anchor="mm")
+d.text((W / 2, 185), "Gîu", font=font(190, 700), fill="#F6F3EC", anchor="mm")
 d.text((W / 2, 330), "I sentieri della Liguria in tasca", font=font(50, 400), fill="#F6F3EC", anchor="mm")
 for x in range(0, W, 66):
     d.rectangle((x, 400, x + 54, 412), fill="#B8492A")

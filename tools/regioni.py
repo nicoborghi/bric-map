@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Prepara le 20 regioni italiane: contorni allargati di 6 km ed estratti OSM, poi le genera e scrive il catalogo.
+
+Uso:  GIU_DATA=<cartella dati> python tools/regioni.py [prepara] [genera [id...]] [catalogo]
+La Liguria resta un rettangolo più ampio della regione (vedi build_map.py), perché da Genova si cammina anche oltre confine.
+"""
+import json, os, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+DATA = Path(os.environ["GIU_DATA"])
+HERE = Path(__file__).resolve().parent
+AREE = DATA / "regioni"
+NOMI = {"Apulia": "Puglia", "Sicily": "Sicilia"}
+
+
+def ident(n):
+    return n.lower().replace("'", "-").replace(" ", "-")
+
+
+def prepara():
+    import shapely
+    from shapely.ops import transform, unary_union
+    AREE.mkdir(exist_ok=True)
+    src = next((DATA / "ne").rglob("natural_earth_vector.gpkg"))
+    prov = AREE / "province.geojson"
+    prov.unlink(missing_ok=True)
+    subprocess.run(["ogr2ogr", prov, src, "-sql", "select geom, region from ne_10m_admin_1_states_provinces where adm0_a3='ITA'"], check=True)
+    by = {}
+    for f in json.loads(prov.read_text())["features"]:
+        by.setdefault(f["properties"]["region"], []).append(shapely.make_valid(shapely.geometry.shape(f["geometry"])))
+    k = 0.74  # cos(42°): basta per un margine in km
+    ext = []
+    for reg, g in sorted(by.items()):
+        name = NOMI.get(reg, reg)
+        rid = ident(name)
+        if rid == "liguria":
+            continue
+        a = transform(lambda x, y: (x * k, y), unary_union(g)).buffer(6 / 111.2).simplify(0.006)
+        a = shapely.set_precision(transform(lambda x, y: (x / k, y), a), 0.001)
+        polys = [shapely.Polygon(p.exterior) for p in (a.geoms if a.geom_type == "MultiPolygon" else [a]) if p.area > 0.001]
+        geo = {"type": "MultiPolygon", "coordinates": [[[[round(x, 3), round(y, 3)] for x, y in p.exterior.coords]] for p in polys]}
+        (AREE / f"{rid}.geojson").write_text(json.dumps({"type": "Feature", "properties": {"id": rid, "name": name}, "geometry": geo}, ensure_ascii=False))
+        ext.append({"output": f"{rid}.osm.pbf", "output_format": "pbf", "multipolygon": geo["coordinates"]})
+        print(rid, len(polys), "poligoni", sum(len(p.exterior.coords) for p in polys), "punti")
+    # gli estratti OSM devono essere dello stesso giorno, altrimenti ai confini restano versioni doppie
+    ita = DATA / "work" / "italia.osm.pbf"
+    subprocess.run(["osmium", "merge", "--overwrite", *sorted((DATA / "osm").glob("*.osm.pbf")), "-o", ita], check=True)
+    # una regione per volta: tutte insieme osmium supera i 54 GB di memoria
+    for e in ext:
+        cfg = AREE / "estratti.json"
+        cfg.write_text(json.dumps({"directory": str(AREE), "extracts": [e]}))
+        subprocess.run(["osmium", "extract", "--no-progress", "--overwrite", "-c", cfg, ita], check=True)
+        print(e["output"], round((AREE / e["output"]).stat().st_size / 1e6), "MB", flush=True)
+
+
+def genera(ids):
+    def one(rid):
+        log = DATA / "work" / f"{rid}.log"
+        with open(log, "w") as f:
+            r = subprocess.run([sys.executable, HERE / "build_map.py"], env={**os.environ, "GIU_REGION": rid}, stdout=f, stderr=subprocess.STDOUT)
+        print(rid, "ok" if r.returncode == 0 else f"FALLITA, vedi {log}", flush=True)
+        return r.returncode
+    with ThreadPoolExecutor(int(os.environ.get("GIU_PARALLELI", "3"))) as ex:
+        if any(ex.map(one, ids or sorted(p.stem for p in AREE.glob("*.geojson") if p.stem != "province"))):
+            raise SystemExit(1)
+
+
+def catalogo():
+    packs = [json.loads(p.read_text()) for p in sorted((DATA / "out").glob("*/*.json"))]
+    packs = sorted((p for p in packs if "files" in p), key=lambda p: p["name"])
+    (DATA / "out" / "catalogo.json").write_text(json.dumps({"packs": packs}, ensure_ascii=False))
+    for p in packs:
+        print(f"{p['id']:24s} {sum(f['size'] for f in p['files']) / 1e6:6.0f} MB")
+    print("totale", round(sum(f["size"] for p in packs for f in p["files"]) / 1e9, 1), "GB")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:] or ["prepara", "genera", "catalogo"]
+    if "prepara" in a:
+        prepara()
+    if "genera" in a:
+        genera([x for x in a if x not in ("prepara", "genera", "catalogo")])
+    if "catalogo" in a:
+        catalogo()

@@ -1,27 +1,259 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="app_name">Crêuza</string><string name="open_with">Apri con Crêuza</string><string name="back">Indietro</string><string name="menu">Menu</string><string name="ok">Va bene</string><string name="cancel">Annulla</string><string name="save">Salva</string><string name="close">Chiudi</string><string name="delete">Elimina</string><string name="rename">Rinomina</string><string name="share">Condividi</string><string name="undo">Annulla l\'ultimo tratto</string><string name="retry">Riprova</string><string name="go_on">Continua</string><string name="later">Più tardi</string><string name="finish">Fatto</string><string name="begin">Cominciamo</string><string name="open_settings">Apri le impostazioni</string>
-<string name="reading">Leggo il percorso e lo confronto con i sentieri…</string><string name="err_open">Non riesco ad aprire questo file.</string><string name="err_link">Crêuza apre i file GPX. Scarica prima il file, poi condividilo.</string>
-<string name="home_title">Dove andiamo?</string><string name="explore">Esplora o disegna</string><string name="import_gpx">Apri un GPX</string><string name="my_routes">I tuoi percorsi</string><string name="no_routes">Qui troverai i percorsi salvati.</string><string name="resume">Torna all\'escursione</string><string name="no_map">Manca la mappa offline. Tocca per scaricarla.</string><string name="update_ready">È pronta la versione %1$s. Tocca per aggiornare.</string>
-<string name="history">Uscite</string><string name="where">Dove sono</string><string name="maps">Mappe</string><string name="settings">Impostazioni</string>
-<string name="search">Cerca un luogo o una cima</string><string name="draw">Matita</string><string name="my_position">La mia posizione</string><string name="drawn_route">Percorso disegnato</string><string name="free_walk">Camminata libera</string><string name="explore_hint">Tocca la matita per disegnare un percorso, oppure cammina senza meta: Crêuza registra il giro.</string><string name="draw_hint">Segui i sentieri col dito: il tratto si aggancia da solo. Tocca di nuovo la matita per spostare la mappa.</string><string name="start_free">Cammina senza percorso</string><string name="use_route">Usa questo percorso</string>
-<string name="distance">distanza</string><string name="ascent">salita</string><string name="descent">discesa</string><string name="time">tempo</string><string name="waymark">Segnavia</string><string name="waymarks">Segnavia lungo il percorso</string><string name="no_ref">Senza numero</string><string name="along">Lungo il percorso</string><string name="options">Opzioni</string>
-<string name="duration_with">con pause, passo “%1$s”</string><string name="leaving">Partenza: %1$s</string><string name="now">adesso</string><string name="arrive_sunset">Arrivo %1$s · tramonto %2$s</string><string name="after_dark">Partendo a quest\'ora arriveresti dopo il tramonto.</string><string name="outside">Questo percorso è fuori dalla mappa installata: puoi seguirlo, ma senza sentieri né punti utili.</string><string name="unmatched">%1$s non corrispondono a un sentiero sulla mappa. Il sentiero potrebbe esistere lo stesso: controlla prima di partire.</string><string name="accept">Accetta così</string><string name="keep_original">Usa traccia originale</string><string name="no_elevation">Mancano le quote: tempi e dislivello non sono affidabili.</string><string name="reverse">Percorri al contrario</string><string name="repeat">Ripetizioni: %1$d</string><string name="disclaimer">La mappa descrive i sentieri noti a OpenStreetMap, non il loro stato di oggi. Frane, chiusure e tratti rovinati possono non comparire.</string><string name="start">Parti</string><string name="delete_route">Vuoi eliminare questo percorso? Le uscite già fatte restano.</string>
-<string name="mid_title">Sei a metà del giro</string><string name="mid_text">Vuoi far cominciare il giro dal punto in cui ti trovi?</string><string name="mid_yes">Parti da qui</string><string name="mid_no">Lascia com\'è</string>
-<string name="perm_title">Posizione</string><string name="perm_text">Per mostrarti dove sei e registrare il giro, Crêuza usa il GPS. Se il telefono li ha, conta anche i passi per riconoscere le soste. I dati restano sul telefono.</string><string name="perm_denied">Senza la posizione precisa non posso seguire l\'escursione. Puoi autorizzarla dalle impostazioni.</string><string name="gps_off_title">GPS spento</string><string name="gps_off_text">Accendi la posizione del telefono per iniziare.</string>
-<string name="eta">arrivo</string><string name="remaining">rimanenti</string><string name="total_time">tempo totale</string><string name="arrived">Sei a destinazione</string><string name="arrived_short">Arrivo!</string><string name="off_title">Forse sei fuori percorso</string><string name="off_text">Controlla la mappa: ti stai allontanando dal tracciato.</string><string name="gps_is_off">GPS spento, posizione stimata</string><string name="estimated">Posizione stimata</string><string name="searching">Cerco la posizione…</string><string name="searching_long">Cerco la posizione. All\'aperto ci vuole di solito meno di un minuto.</string><string name="ambiguous">A quale passaggio sei? Tocca</string><string name="paused">In pausa</string><string name="sunset_chip">Arrivo dopo il tramonto (%1$s)</string><string name="variant_hint">Disegna la variante col dito</string><string name="gps_turn_off">Spegni il GPS e stima</string><string name="gps_turn_on">Riaccendi il GPS</string><string name="share_trip">Condividi il giro</string><string name="end_yes">Termina</string><string name="end_title">Terminare l\'uscita?</string><string name="end_text">La trovi poi fra le tue uscite.</string>
-<string name="which_pass">Il percorso passa di qui più volte. Quale passaggio?</string><string name="pass_n">%1$dº · km %2$s</string><string name="here_at">Sono qui · %1$s</string><string name="drag_hint">Trascina sull\'altimetria per dire “sono qui”</string><string name="water_in">acqua tra %1$s</string><string name="waterq_in">fonte tra %1$s</string><string name="hut_in">rifugio tra %1$s</string><string name="biv_in">riparo tra %1$s</string><string name="view_in">panorama tra %1$s</string>
-<string name="walked">percorsi</string><string name="climbed">saliti</string><string name="descended">scesi</string><string name="moving">in cammino</string><string name="pauses">pause</string><string name="sunset">tramonto</string><string name="accuracy">precisione</string><string name="last_fix">ultima posizione</string><string name="altitude">quota</string><string name="age">rilevata da</string>
-<string name="variant">Variante</string><string name="variant_title">Con questa variante</string><string name="new_eta">nuovo arrivo</string><string name="mean_slope">pendenza media</string><string name="before_sunset">Arrivo %1$s prima del tramonto</string><string name="past_sunset">Arrivo %1$s dopo il tramonto</string><string name="accept_it">Accetta</string>
-<string name="share_head">Sto camminando: %1$s, partenza alle %2$s.</string><string name="share_eta">Rientro previsto verso le %1$s, mancano %2$s.</string><string name="share_pos">Posizione alle %1$s: %2$s, %3$s</string><string name="share_pos_est">Posizione stimata alle %1$s: %2$s, %3$s</string>
-<string name="no_hikes">Le tue uscite compariranno qui.</string><string name="edited">modificata</string><string name="postcard">Cartolina ricordo</string><string name="choose_photo">Scegli foto</string><string name="export_gpx">GPX</string><string name="correct">Correggi</string><string name="corrections">Correzioni</string><string name="edit_hint">Scegli un intervallo, poi cosa farne. I dati registrati non si perdono: puoi sempre annullare.</string><string name="edit_trim">Tieni solo questo intervallo</string><string name="edit_drop">Ignora questo intervallo</string><string name="edit_pause">Era una pausa</string><string name="edit_nopause">Non era pausa</string><string name="edit_was">Alle %1$s ero in un altro punto: trascina per indicarlo.</string><string name="undo_last">Annulla ultima</string><string name="undo_all">Togli tutte</string><string name="delete_hike">Vuoi eliminare questa uscita e tutti i suoi dati? Non si può annullare.</string><string name="est_part">Di cui %1$s stimati, senza GPS.</string>
-<string name="latitude">Latitudine</string><string name="longitude">Longitudine</string><string name="old_fix">Questa posizione non è recente: potresti esserti spostata.</string><string name="share_position">Condividi la posizione</string><string name="call112">Componi il 112</string><string name="where_msg">La mia posizione: %1$s, %2$s (alle %3$s, precisione %4$d m)</string><string name="lets_walk">Andiamo a camminare</string>
-<string name="attribution_short">© OpenStreetMap · TINITALY</string><string name="attribution_long">Mappa: © OpenStreetMap contributors, licenza ODbL (openstreetmap.org/copyright).\nQuote: TINITALY/1.1, Tarquini S. e altri (2023), INGV, CC BY 4.0, doi.org/10.13127/tinitaly/1.1, rielaborate.\nMotore della mappa: MapLibre Native (BSD). Caratteri: Bricolage Grotesque e Noto Sans (OFL). Icone di base: Material Icons (Apache 2.0).</string>
-<string name="map_active">%1$s, versione %2$s: pronta anche senza rete.</string><string name="map_loading">%1$d di %2$d MB</string><string name="pause_dl">Metti in pausa</string><string name="map_get">Scarica %1$s (%2$d MB)</string><string name="map_unpack">Prepara %1$s (%2$d MB)</string><string name="map_use">Usa %1$s</string><string name="map_listing">Cerco le mappe disponibili…</string><string name="map_nolist">Non riesco a leggere l\'elenco delle mappe. Controlla la connessione.</string><string name="map_updated">Le mappe sono aggiornate.</string><string name="map_nospace">Non c\'è abbastanza spazio sul telefono.</string><string name="map_badhash">Il file scaricato era danneggiato. Riprova.</string><string name="map_neterror">Download interrotto. Riprova: riparte da dove era arrivato.</string>
-<string name="bat_why">Per risparmiare batteria, il telefono può chiudere le app mentre lo schermo è spento. Durante un\'escursione non deve succedere a Crêuza.</string><string name="bat_allow">Lascia lavorare Crêuza</string><string name="bat_ok">Il risparmio energetico non fermerà Crêuza.</string>
-<string name="bat_huawei">Sul tuo Huawei c\'è un passo in più: in Batteria › Avvio app, disattiva “Gestisci automaticamente” per Crêuza e attiva le tre voci, compresa “Esegui in background”.</string><string name="bat_samsung">Sul tuo Samsung: tocca il pulsante qui sotto, poi Batteria › Senza restrizioni. Controlla anche che Crêuza non sia fra le “App in sospensione”.</string><string name="bat_xiaomi">Sul tuo telefono: attiva “Avvio automatico” e in Risparmio batteria scegli “Nessuna restrizione”.</string><string name="bat_oppo">Sul tuo telefono: nella voce Batteria consenti l\'attività in background e l\'avvio automatico.</string><string name="bat_generic">Se l\'app si chiude da sola, apri le sue impostazioni e in Batteria scegli “Senza restrizioni”.</string>
-<string name="ob1_title">Crêuza</string><string name="ob1_text">I sentieri della Liguria in tasca, anche senza rete.\n\nDue passaggi e sei pronta a partire.</string><string name="ob2_title">La mappa</string><string name="ob2_text">Si scarica una volta sola e poi funziona senza connessione. Meglio con il Wi-Fi.</string><string name="ob3_title">La batteria</string>
-<string name="pace">Il tuo passo</string><string name="pace_new">Stima di partenza, impara camminando</string><string name="pace_learned">Imparato da %1$s di cammino, %2$s km/h in piano</string><string name="new_profile">Nuovo profilo</string><string name="new_profile_from">Nuovo profilo, copiato da “%1$s”</string><string name="delete_profile">Vuoi eliminare il profilo “%1$s”?</string><string name="gps_mode">Uso del GPS</string><string name="mode_precise">Precisa</string><string name="mode_balanced">Equilibrata</string><string name="mode_saver">Risparmio</string><string name="mode1">Posizione frequente: consuma di più.</string><string name="mode2">Più attenta ai bivi, più rilassata nei tratti regolari.</string><string name="mode3">Poche posizioni e più stime: per le giornate lunghe.</string><string name="alert">Avviso fuori percorso</string><string name="a_vib">Vibra</string><string name="a_snd">Suona</string><string name="a_both">Entrambi</string><string name="a_none">Nessuno</string><string name="theme">Aspetto</string><string name="th_auto">Automatico</string><string name="th_light">Chiaro</string><string name="th_dark">Scuro</string><string name="battery">Batteria</string><string name="data">I tuoi dati</string><string name="data_text">Un solo file con percorsi, uscite, profili e impostazioni. Serve anche per passare a un nuovo telefono.</string><string name="export">Esporta</string><string name="import_">Importa</string><string name="backup_done">Dati esportati.</string><string name="backup_fail">Esportazione non riuscita.</string><string name="restore_done">Importazione riuscita: %1$d elementi aggiunti.</string><string name="restore_fail">Questo file non è un backup di Crêuza valido.</string>
-<string name="updates">Aggiornamenti</string><string name="version">Versione %1$s</string><string name="checking">controllo…</string><string name="check_fail">connessione non riuscita</string><string name="up_to_date">è la più recente</string><string name="check_updates">Cerca aggiornamenti</string><string name="news">Novità della %1$s</string><string name="install_update">Aggiorna</string><string name="bad_apk">Il file scaricato non è autentico e non verrà installato.</string><string name="credits">Riconoscimenti</string>
-<string name="ch_hike">Escursione in corso</string><string name="ch_alert">Avvisi</string><string name="note_free">Registro il giro</string><string name="note_eta">Arrivo %1$s · mancano %2$s</string><string name="resume_title">Escursione in sospeso</string><string name="resume_text">Tocca per riprendere: i dati sono salvi.</string><string name="chart_desc">Altimetria: %1$s, salita %2$s</string>
+    <string name="app_name">Gîu</string>
+    <string name="open_with">Open with Gîu</string>
+    <string name="back">Back</string>
+    <string name="menu">Menu</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="rename">Rename</string>
+    <string name="share">Share</string>
+    <string name="undo">Undo last piece</string>
+    <string name="retry">Try again</string>
+    <string name="go_on">Continue</string>
+    <string name="later">Later</string>
+    <string name="finish">Done</string>
+    <string name="begin">Let\'s begin</string>
+    <string name="open_settings">Open settings</string>
+    <string name="reading">Reading the route and matching it to the trails…</string>
+    <string name="err_open">I can\'t open this file.</string>
+    <string name="err_link">Gîu opens GPX files. Download the file first, then share it.</string>
+    <string name="home_title">Where to?</string>
+    <string name="explore">Explore or draw</string>
+    <string name="import_gpx">Open a GPX</string>
+    <string name="my_routes">Your routes</string>
+    <string name="no_routes">Saved routes will show up here.</string>
+    <string name="resume">Back to the hike</string>
+    <string name="no_map">The offline map is missing. Tap to download it.</string>
+    <string name="update_ready">Version %1$s is ready. Tap to update.</string>
+    <string name="history">Hikes</string>
+    <string name="where">Where am I</string>
+    <string name="maps">Maps</string>
+    <string name="settings">Settings</string>
+    <string name="search">Search a place or a peak</string>
+    <string name="draw">Pencil</string>
+    <string name="my_position">My position</string>
+    <string name="drawn_route">Drawn route</string>
+    <string name="free_walk">Free walk</string>
+    <string name="explore_hint">Tap the map to set a start, stops and a finish: the route follows the trails. Use the pencil to draw it by hand.</string>
+    <string name="draw_hint">Follow the trails with your finger: the line snaps to them. Tap the pencil again to move the map and add stops.</string>
+    <string name="start_free">Walk without a route</string>
+    <string name="use_route">Use this route</string>
+    <string name="distance">distance</string>
+    <string name="ascent">ascent</string>
+    <string name="descent">descent</string>
+    <string name="time">time</string>
+    <string name="waymark">Waymark</string>
+    <string name="waymarks">Waymarks along the route</string>
+    <string name="no_ref">No number</string>
+    <string name="along">Along the route</string>
+    <string name="options">Options</string>
+    <string name="duration_with">with breaks, “%1$s” pace</string>
+    <string name="leaving">Leaving: %1$s</string>
+    <string name="now">now</string>
+    <string name="arrive_sunset">Arrival %1$s · sunset %2$s</string>
+    <string name="after_dark">If you leave at this time you would arrive after sunset.</string>
+    <string name="outside">This route is outside the installed areas: you can follow it, but without trails or points of interest. You can download the area from Maps.</string>
+    <string name="unmatched">%1$s don\'t match a trail on the map. The trail may still exist: check before you leave.</string>
+    <string name="accept">Accept as is</string>
+    <string name="keep_original">Use original track</string>
+    <string name="no_elevation">Elevation is missing: times and climbs are not reliable.</string>
+    <string name="reverse">Walk it in reverse</string>
+    <string name="repeat">Repetitions: %1$d</string>
+    <string name="disclaimer">The map shows the trails known to OpenStreetMap, not their condition today. Landslides, closures and damaged sections may not appear.</string>
+    <string name="start">Start</string>
+    <string name="delete_route">Delete this route? Hikes already done are kept.</string>
+    <string name="mid_title">You are partway round</string>
+    <string name="mid_text">Start the loop from where you are now?</string>
+    <string name="mid_yes">Start here</string>
+    <string name="mid_no">Leave as is</string>
+    <string name="perm_title">Location</string>
+    <string name="perm_text">Gîu uses GPS to show where you are and record your hike. If your phone can, it also counts steps to recognise breaks. Your data stays on the phone.</string>
+    <string name="perm_denied">I can\'t follow the hike without precise location. You can allow it in settings.</string>
+    <string name="gps_off_title">GPS is off</string>
+    <string name="gps_off_text">Turn on your phone\'s location to start.</string>
+    <string name="eta">arrival</string>
+    <string name="remaining">to go</string>
+    <string name="total_time">total time</string>
+    <string name="arrived">You have arrived</string>
+    <string name="arrived_short">Arrived!</string>
+    <string name="off_title">You may be off route</string>
+    <string name="off_text">Check the map: you are moving away from the track.</string>
+    <string name="gps_is_off">GPS off, estimated position</string>
+    <string name="estimated">Estimated position</string>
+    <string name="searching">Looking for your position…</string>
+    <string name="searching_long">Looking for your position. Outdoors it usually takes less than a minute.</string>
+    <string name="ambiguous">Which pass are you on? Tap</string>
+    <string name="paused">On a break</string>
+    <string name="sunset_chip">Arrival after sunset (%1$s)</string>
+    <string name="variant_hint">Draw the detour with your finger</string>
+    <string name="gps_turn_off">Turn GPS off and estimate</string>
+    <string name="gps_turn_on">Turn GPS back on</string>
+    <string name="share_trip">Share this hike</string>
+    <string name="end_yes">Finish</string>
+    <string name="end_title">Finish the hike?</string>
+    <string name="end_text">You will find it among your hikes.</string>
+    <string name="which_pass">The route comes through here more than once. Which pass?</string>
+    <string name="pass_n">No. %1$d · km %2$s</string>
+    <string name="here_at">I am here · %1$s</string>
+    <string name="drag_hint">Drag along the profile to say “I am here”</string>
+    <string name="water_in">water in %1$s</string>
+    <string name="waterq_in">spring in %1$s</string>
+    <string name="hut_in">hut in %1$s</string>
+    <string name="biv_in">shelter in %1$s</string>
+    <string name="view_in">viewpoint in %1$s</string>
+    <string name="walked">walked</string>
+    <string name="climbed">climbed</string>
+    <string name="descended">descended</string>
+    <string name="moving">moving</string>
+    <string name="pauses">breaks</string>
+    <string name="sunset">sunset</string>
+    <string name="accuracy">accuracy</string>
+    <string name="last_fix">last position</string>
+    <string name="altitude">altitude</string>
+    <string name="age">found</string>
+    <string name="variant">Detour</string>
+    <string name="variant_title">With this detour</string>
+    <string name="new_eta">new arrival</string>
+    <string name="mean_slope">average slope</string>
+    <string name="before_sunset">Arrival %1$s before sunset</string>
+    <string name="past_sunset">Arrival %1$s after sunset</string>
+    <string name="accept_it">Accept</string>
+    <string name="share_head">I\'m hiking: %1$s, left at %2$s.</string>
+    <string name="share_eta">Expected back around %1$s, %2$s to go.</string>
+    <string name="share_pos">Position at %1$s: %2$s, %3$s</string>
+    <string name="share_pos_est">Estimated position at %1$s: %2$s, %3$s</string>
+    <string name="no_hikes">Your hikes will show up here.</string>
+    <string name="edited">edited</string>
+    <string name="postcard">Postcard</string>
+    <string name="choose_photo">Choose photo</string>
+    <string name="export_gpx">GPX</string>
+    <string name="correct">Correct</string>
+    <string name="corrections">Corrections</string>
+    <string name="edit_hint">Choose an interval, then what to do with it. Recorded data is never lost: you can always undo.</string>
+    <string name="edit_trim">Keep only this interval</string>
+    <string name="edit_drop">Ignore this interval</string>
+    <string name="edit_pause">It was a break</string>
+    <string name="edit_nopause">It was not a break</string>
+    <string name="edit_was">At %1$s I was somewhere else: drag to show where.</string>
+    <string name="undo_last">Undo last</string>
+    <string name="undo_all">Remove all</string>
+    <string name="delete_hike">Delete this hike and all its data? This can\'t be undone.</string>
+    <string name="est_part">Of which %1$s estimated, without GPS.</string>
+    <string name="old_fix">This position is not recent: you may have moved since.</string>
+    <string name="where_msg">My position: %1$s, %2$s (at %3$s, accuracy %4$d m)</string>
+    <string name="lets_walk">Let\'s go for a walk</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Coordinates copied</string>
+    <string name="attribution_short">© OpenStreetMap · TINITALY · Natural Earth</string>
+    <string name="attribution_long">Map: © OpenStreetMap contributors, ODbL licence (openstreetmap.org/copyright).\nElevation: TINITALY/1.1, Tarquini S. et al. (2023), INGV, CC BY 4.0, doi.org/10.13127/tinitaly/1.1, reprocessed.\nWorld map: Natural Earth.\nMap engine: MapLibre Native (BSD). Fonts: Bricolage Grotesque and Noto Sans (OFL). Base icons: Material Icons (Apache 2.0).</string>
+    <string name="map_active">%1$s, version %2$s: ready, even offline.</string>
+    <string name="map_loading">%1$d of %2$d MB</string>
+    <string name="pause_dl">Pause</string>
+    <string name="map_get">Download %1$s (%2$d MB)</string>
+    <string name="map_listing">Looking for available maps…</string>
+    <string name="map_nolist">I can\'t read the list of maps. Check your connection.</string>
+    <string name="map_nospace">There isn\'t enough space on the phone.</string>
+    <string name="map_badhash">The downloaded file was damaged. Try again.</string>
+    <string name="map_neterror">Download interrupted. Try again: it resumes where it stopped.</string>
+    <string name="map_size">%1$d MB</string>
+    <string name="map_newer">new version available</string>
+    <string name="map_half">partly downloaded</string>
+    <string name="map_space">They take up %1$d MB. Free space: %2$s.</string>
+    <string name="map_more">More areas</string>
+    <string name="map_delete">Delete %1$s?</string>
+    <string name="map_delete_text">Only the map is deleted: routes and hikes are kept. You can download it again any time.</string>
+    <string name="map_busy">A hike is in progress: finish it, then you can delete the map.</string>
+    <string name="bat_why">To save battery, the phone may close apps while the screen is off. That must not happen to Gîu during a hike.</string>
+    <string name="bat_allow">Let Gîu keep working</string>
+    <string name="bat_ok">Battery saving will not stop Gîu.</string>
+    <string name="bat_huawei">Your Huawei needs one more step: in Battery › App launch, turn off “Manage automatically” for Gîu and turn on all three switches, including “Run in background”.</string>
+    <string name="bat_samsung">On your Samsung: tap the button below, then Battery › Unrestricted. Also check that Gîu is not among the “Sleeping apps”.</string>
+    <string name="bat_xiaomi">On your phone: turn on “Autostart” and under Battery saver choose “No restrictions”.</string>
+    <string name="bat_oppo">On your phone: under Battery, allow background activity and auto-launch.</string>
+    <string name="bat_generic">If the app closes by itself, open its settings and choose “Unrestricted” under Battery.</string>
+    <string name="ob1_title">Gîu</string>
+    <string name="ob1_text">The trails of Liguria in your pocket, even offline.\n\nTwo steps and you\'re off.</string>
+    <string name="ob2_title">The map</string>
+    <string name="ob2_text">You download it once, then it works without a connection. Wi-Fi is best. You can add more regions later from the Maps menu.</string>
+    <string name="ob3_title">The battery</string>
+    <string name="pace">Your pace</string>
+    <string name="pace_new">Starting estimate, learns as you walk</string>
+    <string name="pace_learned">Learned from %1$s of walking, %2$s km/h on the flat</string>
+    <string name="new_profile">New profile</string>
+    <string name="new_profile_from">New profile, copied from “%1$s”</string>
+    <string name="delete_profile">Delete the profile “%1$s”?</string>
+    <string name="gps_mode">GPS use</string>
+    <string name="mode_precise">Precise</string>
+    <string name="mode_balanced">Balanced</string>
+    <string name="mode_saver">Saver</string>
+    <string name="mode1">Frequent positions: uses more battery.</string>
+    <string name="mode2">More careful at junctions, more relaxed on steady stretches.</string>
+    <string name="mode3">Few positions and more estimates: for long days.</string>
+    <string name="alert">Off-route alert</string>
+    <string name="a_vib">Vibrate</string>
+    <string name="a_snd">Sound</string>
+    <string name="a_both">Both</string>
+    <string name="a_none">None</string>
+    <string name="theme">Appearance</string>
+    <string name="th_auto">Automatic</string>
+    <string name="th_light">Light</string>
+    <string name="th_dark">Dark</string>
+    <string name="battery">Battery</string>
+    <string name="data">Your data</string>
+    <string name="data_text">A single file with routes, hikes, profiles and settings. Also useful for moving to a new phone.</string>
+    <string name="export">Export</string>
+    <string name="import_">Import</string>
+    <string name="backup_done">Data exported.</string>
+    <string name="backup_fail">Export failed.</string>
+    <string name="restore_done">Import complete: %1$d items added.</string>
+    <string name="restore_fail">This file is not a valid Gîu backup.</string>
+    <string name="updates">Updates</string>
+    <string name="version">Version %1$s</string>
+    <string name="checking">checking…</string>
+    <string name="check_fail">connection failed</string>
+    <string name="up_to_date">up to date</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="news">What\'s new in %1$s</string>
+    <string name="install_update">Update</string>
+    <string name="bad_apk">The downloaded file is not authentic and will not be installed.</string>
+    <string name="credits">Credits</string>
+    <string name="ch_hike">Hike in progress</string>
+    <string name="ch_alert">Alerts</string>
+    <string name="note_free">Recording your walk</string>
+    <string name="note_eta">Arrival %1$s · %2$s to go</string>
+    <string name="resume_title">Hike on hold</string>
+    <string name="resume_text">Tap to resume: your data is safe.</string>
+    <string name="chart_desc">Elevation profile: %1$s, ascent %2$s</string>
+    <string name="next_hint">Tap the next stop.</string>
+    <string name="from_here">Start from where I am</string>
+    <string name="add_stop">Add %1$s</string>
+    <string name="stop_n">Stop %1$d</string>
+    <string name="stop_move">Tap the map to move it</string>
+    <string name="loop">Close the loop</string>
+    <string name="straight">%1$s in a straight line: the map has no trails there.</string>
+    <string name="clear">Start over</string>
+    <string name="clear_text">Remove all stops and drawn lines?</string>
+    <string name="bare_zone">Only the world map here. Tap to download the area.</string>
+    <string name="poi_water">Drinking water</string>
+    <string name="poi_water_unknown">Water, not marked as drinkable</string>
+    <string name="poi_hut">Mountain hut</string>
+    <string name="poi_bivouac">Bivouac or shelter</string>
+    <string name="poi_view">Viewpoint</string>
+    <string name="poi_peak">Peak</string>
+    <string name="poi_saddle">Pass</string>
+    <string name="poi_place">Place</string>
+    <string name="gpx_empty">The file is empty.</string>
+    <string name="gpx_not">This file is not a GPX.</string>
+    <string name="gpx_broken">The GPX is damaged and can\'t be read.</string>
+    <string name="gpx_none">The GPX doesn\'t contain a route.</string>
+    <string name="gpx_short">The route is too short.</string>
+    <string name="gpx_big">The file is too large.</string>
+    <string name="prof_normale">Normal</string>
+    <string name="prof_tranquilla">Relaxed</string>
+    <string name="prof_zaino">Heavy backpack</string>
+    <string name="route_default">Route</string>
 </resources>

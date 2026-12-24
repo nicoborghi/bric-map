@@ -56,7 +56,7 @@
     <string name="now">now</string>
     <string name="arrive_sunset">Arrival %1$s · sunset %2$s</string>
     <string name="after_dark">If you leave at this time you would arrive after sunset.</string>
-    <string name="outside">This route is outside the installed areas: you can follow it, but without trails or points of interest. You can download the area from Maps.</string>
+    <string name="outside">This route is outside the installed areas: you can follow it, but without trails or points of interest. You can add the area from Maps.</string>
     <string name="unmatched">%1$s don\'t match a trail on the map. The trail may still exist: check before you leave.</string>
     <string name="accept">Accept as is</string>
     <string name="keep_original">Use original track</string>
@@ -148,8 +148,8 @@
     <string name="lets_walk">Let\'s go for a walk</string>
     <string name="copy">Copy</string>
     <string name="copied">Coordinates copied</string>
-    <string name="attribution_short">© OpenStreetMap · TINITALY · Natural Earth</string>
-    <string name="attribution_long">Map: © OpenStreetMap contributors, ODbL licence (openstreetmap.org/copyright).\nElevation: TINITALY/1.1, Tarquini S. et al. (2023), INGV, CC BY 4.0, doi.org/10.13127/tinitaly/1.1, reprocessed.\nWorld map: Natural Earth.\nMap engine: MapLibre Native (BSD). Fonts: Bricolage Grotesque and Noto Sans (OFL). Base icons: Material Icons (Apache 2.0).</string>
+    <string name="attribution_short">© OpenStreetMap · TINITALY · Copernicus · Natural Earth</string>
+    <string name="attribution_long">Map: © OpenStreetMap contributors, ODbL licence (openstreetmap.org/copyright).\nElevation: TINITALY/1.1, Tarquini S. et al. (2023), INGV, CC BY 4.0, doi.org/10.13127/tinitaly/1.1, reprocessed; Copernicus DEM GLO-30, © DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved. Areas chosen on the map: Terrain Tiles, sources at github.com/tilezen/joerd/blob/master/docs/attribution.md.\nWorld map: Natural Earth.\nMap engine: MapLibre Native (BSD). Fonts: Bricolage Grotesque and Noto Sans (OFL). Base icons: Material Icons (Apache 2.0).</string>
     <string name="map_active">%1$s, version %2$s: ready, even offline.</string>
     <string name="map_loading">%1$d of %2$d MB</string>
     <string name="pause_dl">Pause</string>
@@ -178,7 +178,7 @@
     <string name="ob1_title">Bric</string>
     <string name="ob1_text">Your trails in your pocket, even offline.\n\nTwo steps and you\'re off.</string>
     <string name="ob2_title">The map</string>
-    <string name="ob2_text">Choose the area where you walk most. It downloads once and then works offline: Wi-Fi is best. You can add others from the Maps menu.</string>
+    <string name="ob2_text">Choose the area where you walk most. Liguria is already in the app; the others download once and then work offline. Later, from Maps, you can add any area in the world.</string>
     <string name="ob3_title">The battery</string>
     <string name="pace">Your pace</string>
     <string name="pace_new">Starting estimate, learns as you walk</string>
@@ -262,4 +262,20 @@
     <string name="map_pick">Which area should I download?</string>
     <string name="hand">Move the map</string>
     <string name="hand_hint">Move the map with your finger. Tap the pencil to go back to drawing.</string>
+    <string name="area_title">Download this area</string>
+    <string name="area_text">Move the map until the box covers where you\'re going: 24 × 24 km, trails from OpenStreetMap. 30 to 60 MB to download, better on Wi-Fi; about 10 stay on the phone.</string>
+    <string name="area_zoom">Zoom in on the place where you\'re going.</string>
+    <string name="area_get">Download</string>
+    <string name="area_ask">Asking OpenStreetMap for the trails: it can take a few minutes…</string>
+    <string name="area_heights">Downloading elevations…</string>
+    <string name="area_make">Preparing the map…</string>
+    <string name="area_stop">Stop</string>
+    <string name="area_wait">Another map is downloading.</string>
+    <string name="area_busy">OpenStreetMap\'s servers are busy. Try again in a few minutes.</string>
+    <string name="area_net">No connection, or it dropped. Try again: what already arrived is kept.</string>
+    <string name="area_bad">This area couldn\'t be prepared. Try moving the box a little.</string>
+    <string name="area_big">There is too much data here for this phone. Try an area outside the city.</string>
+    <string name="area_else">Going somewhere else? Choose any area in the world: the trails come from OpenStreetMap.</string>
+    <string name="area_pick">Choose an area on the map</string>
+    <string name="map_own">Use %1$s (already in the app)</string>
 </resources>

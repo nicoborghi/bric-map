@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
     val nav = Nav()
     /** Tappe e tratti di matita in preparazione: restano aprendo e chiudendo le schermate. */
     var sketch by mutableStateOf(listOf<Piece>())
+    /** Esplora si apre già pronta a scegliere un'area da scaricare. */
+    var pickArea = false
     var busy by mutableStateOf<String?>(null); var message by mutableStateOf<String?>(null)
 
     override fun onCreate(b: Bundle?) {

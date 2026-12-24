@@ -20,6 +20,10 @@
 
 **Servizio.** Foreground di tipo location avviato a schermo acceso, senza permesso di posizione in background. Se il sistema lo chiude e vieta il riavvio, una notifica chiede di riaprire l'app.
 
-**Mappa nell'APK.** Solo per le prove (`-PbundleMap`). Nella versione pubblicata si scarica, così gli aggiornamenti restano leggeri.
+**Mappe.** Liguria nell'APK (`-PbundleMap`), quindi ogni aggiornamento pesa circa 300 MB. Sul repository solo Emilia-Romagna e Villach. Il resto lo prepara il telefono, area per area.
 
-**Commit.** Solo locali; push, tag e release li fa Nicola.
+**Aree da OpenStreetMap.** Quattro domande a Overpass, due alla volta, su due server pubblici alternati; quote dalle Terrain Tiles. `Osm.kt` e `Tiles.kt` scrivono gli stessi cinque file delle mappe pronte: percorsi, ricerca e stile non cambiano. A Overpass arrivano solo il riquadro scelto e l'indirizzo IP. Non si scaricano tile da openstreetmap.org, che ne vieta l'uso offline.
+
+**Icona.** Un sentiero a tornanti che disegna il monte. Tutte le versioni nascono da `tools/make_icon.py`.
+
+**Release.** Tag e pubblicazione li fa Nicola, con `tools/pubblica.sh`.

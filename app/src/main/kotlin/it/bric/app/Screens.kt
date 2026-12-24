@@ -90,9 +90,16 @@ fun ListRow(title: String, sub: String, badge: String? = null, onClick: () -> Un
 fun ExploreScreen(a: MainActivity) {
     val ctl = remember { MapCtl() }; val packs by MapStore.packs.collectAsState(); val px = LocalDensity.current.density
     var draw by remember { mutableStateOf(false) }; var hand by remember { mutableStateOf(false) }; var sel by remember { mutableStateOf<Int?>(null) }; var made by remember { mutableStateOf(Composed(null, emptyList(), 1.0)) }
-    var q by remember { mutableStateOf("") }; var hits by remember { mutableStateOf(listOf<Poi>()) }; var found by remember { mutableStateOf<Poi?>(null) }; var bare by remember { mutableStateOf(false) }; var clear by remember { mutableStateOf(false) }
+    var q by remember { mutableStateOf("") }; var hits by remember { mutableStateOf(listOf<Poi>()) }; var found by remember { mutableStateOf<Poi?>(null) }; var view by remember { mutableStateOf<Triple<Double, Double, Double>?>(null) }; var area by remember { mutableStateOf(a.pickArea) }; val pr by MapStore.progress.collectAsState(); var clear by remember { mutableStateOf(false) }
     val name = t(R.string.drawn_route); val free = t(R.string.free_walk)
+    val bare = remember(view, packs) { view.let { it != null && it.third >= 8 && MapStore.packAt(it.first, it.second) == null } }; val busy = pr?.step != null
     fun put(p: List<Piece>) { a.sketch = p; sel = null }
+    // il riquadro segue la vista finché non parte la richiesta
+    fun frame() { val v = view ?: return; val b = MapStore.areaPack(v.first, v.second).bbox; ctl.fit(listOf(Pt(b[1], b[0]), Pt(b[3], b[2]))) }
+    LaunchedEffect(area, view, busy) { if (!area) ctl.regions(emptyList()) else if (!busy) view?.let { ctl.regions(listOf(MapStore.areaPack(it.first, it.second) to "sel")) } }
+    LaunchedEffect(packs) { if (area && view?.let { MapStore.packAt(it.first, it.second)?.id?.startsWith(MapStore.AREA) } == true) area = false }
+    DisposableEffect(Unit) { a.pickArea = false; onDispose { } }
+    BackHandler(area) { area = false }
     LaunchedEffect(q, packs) { delay(200); hits = if (q.length < 2) emptyList() else withContext(Dispatchers.Default) { packs.flatMap { runCatching { MapStore.data(it).pois.search(q) }.getOrDefault(emptyList()) }.distinctBy { Triple(it.name, it.lat, it.lon) }.take(30) } }
     LaunchedEffect(Unit) {
         val f = lastFix(a); f?.let { ctl.pos(Pt(it.lat, it.lon), System.currentTimeMillis() - it.t > 120_000) }
@@ -105,8 +112,8 @@ fun ExploreScreen(a: MainActivity) {
     }
     LaunchedEffect(a.sketch, made, sel) { val m = made; val st = a.sketch.withIndex().filter { it.value is Piece.Stop }; ctl.stops(st.map { (i, x) -> stopAt(x as Piece.Stop, i, m, a.sketch.size) }, st.indexOfFirst { it.index == sel }.takeIf { it >= 0 }) }
     DisposableEffect(Unit) {
-        ctl.onIdle = { la, lo, z -> bare = z >= 8 && MapStore.packAt(la, lo) == null }
-        ctl.onTap = tap@{ la, lo -> if (draw) return@tap; found = null; ctl.pick(null); val (p, s) = tapSketch(a.sketch, made, sel, Pt(la, lo), ctl.metersPerPx() * px); a.sketch = p; sel = s }
+        ctl.onIdle = { la, lo, z -> view = Triple(la, lo, z) }
+        ctl.onTap = tap@{ la, lo -> if (draw || area) return@tap; found = null; ctl.pick(null); val (p, s) = tapSketch(a.sketch, made, sel, Pt(la, lo), ctl.metersPerPx() * px); a.sketch = p; sel = s }
         onDispose { ctl.onIdle = null; ctl.onTap = null }
     }
     ExploreContent(a.sketch, made, sel, draw, hand, q, hits, found, bare, packs.isEmpty(),
@@ -116,9 +123,11 @@ fun ExploreScreen(a: MainActivity) {
         onUndo = { put(a.sketch.dropLast(1)) }, onClear = { clear = true }, onDraw = { draw = !draw; hand = false; sel = null }, onHand = { hand = !hand },
         onPosition = { lastFix(a)?.let { ctl.center(it.lat, it.lon, 14.5); ctl.pos(Pt(it.lat, it.lon), System.currentTimeMillis() - it.t > 120_000) } },
         onFromHere = lastFix(a)?.let { f -> { put(listOf(Piece.Stop(Pt(f.lat, f.lon)))); ctl.center(f.lat, f.lon, 14.5) } },
-        onLoop = { piecePts(a.sketch.first()).first().let { put(a.sketch + Piece.Stop(it)) } }, onDelete = { sel?.let { i -> put(a.sketch.filterIndexed { k, _ -> k != i }) } }, onMaps = { a.nav.go(Screen.Maps) },
+        onLoop = { piecePts(a.sketch.first()).first().let { put(a.sketch + Piece.Stop(it)) } }, onDelete = { sel?.let { i -> put(a.sketch.filterIndexed { k, _ -> k != i }) } }, onMaps = { val v = view; val ready = v == null || v.third < 8 || (MapStore.cachedCatalog() + listOfNotNull(MapStore.bundled())).any { it.covers(v.first, v.second) }
+            if (ready) a.nav.go(Screen.Maps) else { draw = false; hand = false; area = true; frame() } },
         onUse = { made.route?.let { r -> val st = a.sketch.filterIsInstance<Piece.Stroke>(); a.nav.go(Screen.RouteView(Draft(r, if (st.size == a.sketch.size) listOf(st.flatMap { it.pts }) else null, null, made.matchedShare))) } },
-        start = { StartButton(a, t(R.string.start_free)) { a.startHike(null, free) } })
+        start = { StartButton(a, t(R.string.start_free)) { a.startHike(null, free) } },
+        area = if (!area) null else ({ AreaPanel(pr, view.let { it != null && it.third >= 6 }, { area = false }, { MapStore.cancel() }) { view?.let { MapStore.installArea(it.first, it.second) } } }))
     if (clear) Confirm(t(R.string.clear), t(R.string.clear_text), t(R.string.clear), { clear = false }) { clear = false; put(emptyList()) }
 }
 
@@ -144,7 +153,7 @@ fun tapSketch(pieces: List<Piece>, m: Composed, sel: Int?, p: Pt, mpp: Double): 
 
 @Composable
 fun ExploreContent(pieces: List<Piece>, m: Composed, sel: Int?, draw: Boolean, hand: Boolean, q: String, hits: List<Poi>, found: Poi?, bare: Boolean, noMap: Boolean, map: @Composable (Modifier) -> Unit, onBack: () -> Unit, onQuery: (String) -> Unit, onHit: (Poi) -> Unit, onAddFound: () -> Unit,
-                   onUndo: () -> Unit, onClear: () -> Unit, onDraw: () -> Unit, onHand: () -> Unit, onPosition: () -> Unit, onFromHere: (() -> Unit)?, onLoop: () -> Unit, onDelete: () -> Unit, onMaps: () -> Unit, onUse: () -> Unit, start: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
+                   onUndo: () -> Unit, onClear: () -> Unit, onDraw: () -> Unit, onHand: () -> Unit, onPosition: () -> Unit, onFromHere: (() -> Unit)?, onLoop: () -> Unit, onDelete: () -> Unit, onMaps: () -> Unit, onUse: () -> Unit, area: (@Composable () -> Unit)? = null, start: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
     map(Modifier.fillMaxSize())
     Column(Modifier.statusBarsPadding().padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -153,19 +162,20 @@ fun ExploreContent(pieces: List<Piece>, m: Composed, sel: Int?, draw: Boolean, h
         }
         if (hits.isNotEmpty()) Surface(Modifier.padding(top = 6.dp), shape = MaterialTheme.shapes.medium, shadowElevation = 3.dp) { LazyColumn(Modifier.heightIn(max = 300.dp)) { items(hits) { p ->
             Row(Modifier.fillMaxWidth().clickable { onHit(p) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { if (p.type != PoiType.PLACE) { PoiIcon(p.type); Spacer(Modifier.width(10.dp)) }; Text(p.name) } } } }
-        if (noMap || bare) Notice(t(if (noMap) R.string.no_map else R.string.bare_zone), Modifier.padding(top = 8.dp).clickable(onClick = onMaps), Ic.Download, true)
+        if (area == null && (noMap || bare)) Notice(t(if (noMap) R.string.no_map else R.string.bare_zone), Modifier.padding(top = 8.dp).clickable(onClick = onMaps), Ic.Download, true)
     }
     Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            if (pieces.isNotEmpty()) { RoundButton(Ic.Trash, t(R.string.clear), onClick = onClear); Spacer(Modifier.width(10.dp)); RoundButton(Ic.Undo, t(R.string.undo), onClick = onUndo); Spacer(Modifier.width(10.dp)) }
-            RoundButton(Ic.Target, t(R.string.my_position), onClick = onPosition); Spacer(Modifier.width(10.dp))
+            if (pieces.isNotEmpty() && area == null) { RoundButton(Ic.Trash, t(R.string.clear), onClick = onClear); Spacer(Modifier.width(10.dp)); RoundButton(Ic.Undo, t(R.string.undo), onClick = onUndo); Spacer(Modifier.width(10.dp)) }
+            RoundButton(Ic.Target, t(R.string.my_position), onClick = onPosition); if (area != null) return@Row; Spacer(Modifier.width(10.dp))
             if (draw) { RoundButton(Ic.Hand, t(R.string.hand), active = hand, onClick = onHand); Spacer(Modifier.width(10.dp)) }
             RoundButton(Ic.Pencil, t(R.string.draw), active = draw && !hand) { if (hand) onHand() else onDraw() }
         }
         Spacer(Modifier.height(10.dp))
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 4.dp) { Column(Modifier.padding(14.dp)) {
             val r = m.route
-            if (found != null) BigButton(t(R.string.add_stop, found.name), Modifier.fillMaxWidth(), Ic.Map, onClick = onAddFound)
+            if (area != null) area()
+            else if (found != null) BigButton(t(R.string.add_stop, found.name), Modifier.fillMaxWidth(), Ic.Map, onClick = onAddFound)
             else if (sel != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 val n = pieces.take(sel + 1).count { it is Piece.Stop }
                 Column(Modifier.weight(1f)) { Text(t(R.string.stop_n, n), style = MaterialTheme.typography.titleMedium); Text(t(R.string.stop_move), style = MaterialTheme.typography.bodyMedium) }; Spacer(Modifier.width(10.dp)); SoftButton(t(R.string.delete), icon = Ic.Trash, onClick = onDelete) }
@@ -179,6 +189,17 @@ fun ExploreContent(pieces: List<Piece>, m: Composed, sel: Int?, draw: Boolean, h
             }
         } }
     }
+}
+
+/** Scelta e preparazione di un'area da OpenStreetMap. [ok] è falso se la vista è troppo larga per capire dove si è. */
+@Composable
+fun AreaPanel(p: Progress?, ok: Boolean, onClose: () -> Unit, onStop: () -> Unit, onGet: () -> Unit) {
+    if (p != null && p.error == null) { val mine = p.step != null
+        Text(p.step ?: t(R.string.area_wait), style = MaterialTheme.typography.titleMedium); if (mine) LinearProgressIndicator({ p.done.toFloat() / p.total }, Modifier.fillMaxWidth().padding(vertical = 14.dp).height(8.dp)) else Spacer(Modifier.height(12.dp))
+        SoftButton(t(if (mine) R.string.area_stop else R.string.cancel), Modifier.fillMaxWidth(), onClick = if (mine) onStop else onClose); return }
+    if (p?.error != null && p.id.startsWith(MapStore.AREA)) { Notice(p.error, strong = true); Spacer(Modifier.height(10.dp)) }
+    Text(t(R.string.area_title), style = MaterialTheme.typography.titleMedium); Text(t(if (ok) R.string.area_text else R.string.area_zoom), Modifier.padding(top = 4.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium)
+    Row { SoftButton(t(R.string.cancel), Modifier.weight(.8f).heightIn(min = 58.dp), onClick = onClose); Spacer(Modifier.width(10.dp)); BigButton(t(R.string.area_get), Modifier.weight(1f), Ic.Download, enabled = ok, onClick = onGet) }
 }
 
 @Suppress("MissingPermission")

@@ -230,14 +230,14 @@ fun MapsScreen(a: MainActivity) {
     LaunchedEffect(Unit) { ctl.center(42.2, 12.3, 4.2) }
     SideEffect { ctl.onTap = { la, lo -> val h = shown.filter { it.covers(la, lo) }; val i = h.indexOfFirst { it.id == sel }; sel = if (h.isEmpty()) null else h[(i + 1) % h.size].id } }
     val half = remember(pr == null, packs) { shown.filter { MapStore.partial(it.id) > 0 }.map { it.id }.toSet() }
-    MapsContent(packs, cat, pr, half, sel, bad, MapStore.freeSpace(), { MapPane(ctl, it) }, { a.nav.back() }, { sel = it }, ::getMap, { MapStore.cancel() }, { del = it }, { n++ })
+    MapsContent(packs, cat, pr, half, sel, bad, MapStore.freeSpace(), { MapPane(ctl, it) }, { a.nav.back() }, { sel = it }, ::getMap, { MapStore.cancel() }, { del = it }, { n++ }) { a.pickArea = true; a.nav.reset(Screen.Explore) }
     del?.let { p -> if (packs.none { it.id == p.id }) { LaunchedEffect(p) { MapStore.discard(p.id); del = null } }
         else if (hike != null) AlertDialog({ del = null }, { TextButton({ del = null }) { Text(t(R.string.ok)) } }, text = { Text(t(R.string.map_busy)) })
         else Confirm(t(R.string.map_delete, p.name), t(R.string.map_delete_text), t(R.string.delete), { del = null }) { MapStore.delete(p); del = null } }
 }
 
 @Composable
-fun MapsContent(packs: List<Pack>, cat: List<Pack>, pr: Progress?, half: Set<String>, sel: String?, bad: Boolean, free: Long, map: @Composable (Modifier) -> Unit, onBack: () -> Unit, onSelect: (String?) -> Unit, onGet: (Pack) -> Unit, onPause: () -> Unit, onDelete: (Pack) -> Unit, onRetry: () -> Unit) = Column(Modifier.fillMaxSize()) { TopBar(t(R.string.maps), onBack)
+fun MapsContent(packs: List<Pack>, cat: List<Pack>, pr: Progress?, half: Set<String>, sel: String?, bad: Boolean, free: Long, map: @Composable (Modifier) -> Unit, onBack: () -> Unit, onSelect: (String?) -> Unit, onGet: (Pack) -> Unit, onPause: () -> Unit, onDelete: (Pack) -> Unit, onRetry: () -> Unit, onArea: () -> Unit) = Column(Modifier.fillMaxSize()) { TopBar(t(R.string.maps), onBack)
     map(Modifier.fillMaxWidth().height(280.dp))
     val busy = pr != null && pr.error == null
     @Composable fun row(p: Pack, have: Pack?) { val mine = pr?.id == p.id; val on = p.id == sel
@@ -250,12 +250,15 @@ fun MapsContent(packs: List<Pack>, cat: List<Pack>, pr: Progress?, half: Set<Str
             if (mine && busy) LinearProgressIndicator({ if (pr!!.total > 0) pr.done.toFloat() / pr.total else 0f }, Modifier.fillMaxWidth().padding(vertical = 8.dp).height(8.dp))
             if (mine && pr?.error != null) Notice(pr.error, Modifier.padding(vertical = 6.dp), strong = true) } }
     val rest = cat.filter { c -> packs.none { it.id == c.id } }; val list = rememberLazyListState()
-    LaunchedEffect(sel) { val i = packs.indexOfFirst { it.id == sel }; val k = rest.indexOfFirst { it.id == sel }; if (i >= 0) list.animateScrollToItem(i) else if (k >= 0) list.animateScrollToItem(packs.size + 1 + k) }
+    LaunchedEffect(sel) { val i = packs.indexOfFirst { it.id == sel }; val k = rest.indexOfFirst { it.id == sel }; if (i >= 0) list.animateScrollToItem(i + if (pr?.step != null) 1 else 0) else if (k >= 0) list.animateScrollToItem(packs.size + 1 + k) }
     LazyColumn(Modifier.weight(1f), list, PaddingValues(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 40.dp)) {
+        if (pr?.step != null) item { Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Text(pr.step, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); IconButton(onPause, Modifier.size(52.dp)) { Icon(Ic.Close, t(R.string.area_stop)) } }
+            LinearProgressIndicator({ pr.done.toFloat() / pr.total }, Modifier.fillMaxWidth().padding(vertical = 8.dp).height(8.dp)) } }
         items(packs, { "on" + it.id }) { p -> row(cat.firstOrNull { it.id == p.id } ?: p, p) }
         item { Text(t(R.string.map_space, packs.sumOf { it.size } / 1_000_000, Fmt.gb(free)), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (rest.isNotEmpty()) Text(t(R.string.map_more), Modifier.padding(start = 12.dp, top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
         items(rest, { "off" + it.id }) { p -> row(p, null) }
+        item { Column(Modifier.padding(12.dp)) { Text(t(R.string.area_else), Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.bodyMedium); SoftButton(t(R.string.area_pick), Modifier.fillMaxWidth(), Ic.Map, enabled = !busy, onClick = onArea) } }
         item { if (bad) Column(Modifier.padding(12.dp)) { Notice(t(R.string.map_nolist), strong = cat.isEmpty()); Spacer(Modifier.height(10.dp)); SoftButton(t(R.string.retry), Modifier.fillMaxWidth(), onClick = onRetry) }
             Text(t(R.string.attribution_long), Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
@@ -275,7 +278,7 @@ fun FirstMapContent(packs: List<Pack>, cat: List<Pack>, p: Progress?, id: String
     Surface({ open = true }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) { Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(t(R.string.map_zone), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(x.name, style = MaterialTheme.typography.titleMedium) }
         Text(t(R.string.map_change), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) } }
-    Spacer(Modifier.height(12.dp)); BigButton(t(R.string.map_get, x.name, x.size / 1_000_000), Modifier.fillMaxWidth(), Ic.Download) { onGet(x) }
+    Spacer(Modifier.height(12.dp)); val own = remember { MapStore.bundled()?.id } == x.id; BigButton(if (own) t(R.string.map_own, x.name) else t(R.string.map_get, x.name, x.size / 1_000_000), Modifier.fillMaxWidth(), if (own) Ic.Check else Ic.Download) { onGet(x) }
     if (open) AlertDialog({ open = false }, { TextButton({ open = false }) { Text(t(R.string.cancel)) } }, title = { Text(t(R.string.map_pick)) }, text = { ZoneList(cat, x.id) { onPick(it); open = false } }) }
 
 @Composable
@@ -305,9 +308,8 @@ fun Onboarding(a: MainActivity, onDone: () -> Unit) { var step by remember { mut
 fun OnboardingFrame(step: Int, title: String, button: String, onNext: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxWidth().height(if (step == 0) 300.dp else 150.dp).background(Pal.Teal)) { Canvas(Modifier.fillMaxSize()) { val w = size.width; val h = size.height
         fun hill(y: Float, k: Float, c: Color) = drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(0f, h); lineTo(0f, y); cubicTo(w * .25f, y - k, w * .4f, y + k * .6f, w * .6f, y - k * .3f); cubicTo(w * .8f, y - k, w * .9f, y, w, y - k * .5f); lineTo(w, h); close() }, c)
-        hill(h * .55f, h * .28f, Color(0xFF2F8587)); hill(h * .72f, h * .22f, Pal.TealDeep)
-        val p = androidx.compose.ui.graphics.Path().apply { moveTo(w * .12f, h * 1.02f); cubicTo(w * .7f, h * .98f, w * .75f, h * .82f, w * .5f, h * .74f); cubicTo(w * .3f, h * .66f, w * .45f, h * .5f, w * .66f, h * .46f) }
-        drawPath(p, Pal.Stone, style = androidx.compose.ui.graphics.drawscope.Stroke(h * .055f, cap = androidx.compose.ui.graphics.StrokeCap.Round)); drawPath(p, Pal.Brick, style = androidx.compose.ui.graphics.drawscope.Stroke(h * .014f)) } }
+        hill(h * .72f, h * .2f, Color(0xFF2F8587)); hill(h * .86f, h * .14f, Pal.TealDeep) }
+        Image(androidx.compose.ui.res.painterResource(R.drawable.ic_fg), null, Modifier.align(Alignment.Center).statusBarsPadding().requiredSize(if (step == 0) 330.dp else 170.dp)) }
     BrickLine()
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp)) { Text(title, style = MaterialTheme.typography.displaySmall); Spacer(Modifier.height(14.dp)); content() }
     BigButton(button, Modifier.navigationBarsPadding().padding(20.dp).fillMaxWidth(), onClick = onNext) }

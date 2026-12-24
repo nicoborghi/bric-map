@@ -72,7 +72,7 @@ class MapData(val pack: Pack, val dir: File) {
     fun covers(lat: Double, lon: Double) = pack.covers(lat, lon)
 }
 
-class Progress(val done: Long, val total: Long, val error: String? = null, val id: String = "")
+class Progress(val done: Long, val total: Long, val error: String? = null, val id: String = "", val step: String? = null)
 
 /** Pacchetti mappa: elenco, download con ripresa, controllo SHA-256, eliminazione. */
 object MapStore {
@@ -89,6 +89,7 @@ object MapStore {
     fun installed(): List<Pack> = root().listFiles().orEmpty().filter { !it.name.startsWith(".") }.mapNotNull { d -> File(d, "pack.json").takeIf { it.exists() }?.let { runCatching { BricJson.decodeFromString(Pack.serializer(), it.readText()) }.getOrNull() } }.sortedBy { it.name }
 
     fun load() {
+        if (job?.isActive != true) root().listFiles { f -> f.name.startsWith(".$AREA") }?.forEach { it.deleteRecursively() }
         packs.value = installed()
         if (current.value == null) (G.db.get("map")?.let { id -> packs.value.firstOrNull { it.id == id } } ?: packs.value.firstOrNull())?.let(::select)
         if (world.value == null) G.scope.launch(Dispatchers.IO) { runCatching { prepareWorld() } }
@@ -155,7 +156,76 @@ object MapStore {
             }
         }
     }
-    fun cancel() { job?.cancel() }
+    private val live = java.util.concurrent.ConcurrentHashMap.newKeySet<HttpURLConnection>()
+    fun cancel() { job?.cancel(); val l = live.toList(); G.scope.launch(Dispatchers.IO) { l.forEach { runCatching { it.disconnect() } } } }
+
+    // ── Aree da OpenStreetMap ──
+    const val AREA = "area-"; const val AREA_KM = 24.0
+    internal var OVERPASS = listOf("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter")
+    internal var TERRAIN = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium"
+    /** Il centro si arrotonda a un centesimo di grado: riprovando nello stesso posto si riusa ciò che è già arrivato. */
+    fun areaBox(lat: Double, lon: Double) = Box.around(Math.round(lat * 100) / 100.0, Math.round(lon * 100) / 100.0, AREA_KM)
+    fun areaPack(lat: Double, lon: Double, name: String = "", version: String = "", files: List<PackFile> = emptyList()): Pack { val b = areaBox(lat, lon)
+        return Pack(1, "$AREA${Math.round(lat * 100)}_${Math.round(lon * 100)}", name, version, listOf(b.w, b.s, b.e, b.n), files, "© OpenStreetMap contributors (ODbL) · Terrain Tiles") }
+
+    /** Chiede a OpenStreetMap un'area di [AREA_KM] km di lato e la prepara sul telefono, negli stessi formati delle mappe pronte. */
+    fun installArea(lat: Double, lon: Double) {
+        if (job?.isActive == true) return
+        val id = areaPack(lat, lon).id; val b = areaBox(lat, lon); val tmp = File(root(), ".$id"); val out = File(tmp, "out")
+        fun say(done: Int, step: Int) { progress.value = Progress(done.toLong(), 100, id = id, step = G.ctx.getString(step)) }
+        say(0, R.string.area_ask)
+        job = G.scope.launch(Dispatchers.IO) {
+            try {
+                if (root().usableSpace < 250_000_000) throw NoSpace()
+                out.deleteRecursively(); out.mkdirs()
+                // due domande alla volta, una per server: di più i server pubblici non ne accettano
+                val got = java.util.concurrent.atomic.AtomicInteger(); val two = kotlinx.coroutines.sync.Semaphore(2)
+                coroutineScope { Osm.queries(b).forEachIndexed { i, q -> launch { two.acquire(); try { ask(q, File(tmp, "$i.json"), i) } finally { two.release() }; say(15 * got.incrementAndGet(), R.string.area_ask) } } }
+                val tiles = Grid.tiles(b); val n = java.util.concurrent.atomic.AtomicInteger(); val gate = kotlinx.coroutines.sync.Semaphore(6)
+                coroutineScope { for ((x, y) in tiles) launch { gate.acquire(); try { terrain(x, y, File(tmp, "$x-$y.png")) } finally { gate.release() }; say(60 + 15 * n.incrementAndGet() / tiles.size, R.string.area_heights) } }
+                say(76, R.string.area_make)
+                fun doc(i: Int) = File(tmp, "$i.json").inputStream().use(Osm::read)
+                fun put(s: String, f: (java.io.OutputStream) -> Unit) = File(out, id + s).outputStream().buffered(1 shl 16).use(f)
+                // un documento alla volta: i telefoni danno a un'app poca memoria
+                val t = TileMaker(b); run { val w = Osm.marks(doc(0)); put(".graph") { Osm.graph(w, b, it) }; t.ways(w) }; ensureActive(); say(80, R.string.area_make)
+                val pts = Osm.points(doc(1)); t.points(pts); put(".poi") { Osm.writePoints(pts, it) }
+                t.background(doc(2), doc(3)); ensureActive(); say(84, R.string.area_make)
+                val g = Grid(b, { x, y -> File(tmp, "$x-$y.png").takeIf { it.length() > 0 }?.let(::pixels) }, t.hasSea); put(".dem", g::write); t.contours(g); ensureActive(); say(90, R.string.area_make)
+                put(".pmtiles", t::write); ensureActive(); say(95, R.string.area_make); put("-rilievo.pmtiles") { TileMaker.relief(g, it) }
+                val p = areaPack(lat, lon, Osm.nameFor(pts, (b.s + b.n) / 2, (b.w + b.e) / 2) ?: "%.2f, %.2f".format(lat, lon), java.time.LocalDate.now().toString().replace('-', '.'), out.listFiles()!!.sortedBy { it.name }.map { PackFile(it.name, it.length(), sha(it)) })
+                File(out, "pack.json").writeText(BricJson.encodeToString(Pack.serializer(), p)); ensureActive()
+                val dst = File(root(), id); if (current.value?.pack?.id == id) current.value = null
+                synchronized(this@MapStore) { open.keys.removeAll { it.startsWith("$id/") } }
+                dst.deleteRecursively(); check(out.renameTo(dst)); tmp.deleteRecursively()
+                packs.value = installed(); select(p); progress.value = null
+            } catch (e: Throwable) {
+                if (!isActive || e is CancellationException) { tmp.deleteRecursively(); progress.value = null; return@launch }
+                if (e !is Exception && e !is OutOfMemoryError) throw e
+                progress.value = Progress(0, 100, G.ctx.getString(when (e) { is NoSpace -> R.string.map_nospace; is OutOfMemoryError -> R.string.area_big; is Osm.Incomplete, is HttpError -> R.string.area_busy; is java.io.IOException -> R.string.area_net; else -> R.string.area_bad }), id)
+            } finally { live.clear() }
+        }
+    }
+    /** I server pubblici rispondono spesso "occupato": si riprova con calma, alternandoli. */
+    private suspend fun ask(q: String, dst: File, first: Int) {
+        if (dst.exists()) return
+        val tmp = File(dst.path + ".tmp"); var last: Exception? = null
+        for (k in 0 until 8) {
+            if (k > 0) delay(minOf(1500L * k, 6000)); currentCoroutineContext().ensureActive()
+            try {
+                http(OVERPASS[(first + k) % OVERPASS.size] + "?data=" + java.net.URLEncoder.encode(q, "UTF-8"), wait = 75_000) { live += it }.use { c -> tmp.outputStream().use { c.stream.copyTo(it) } }
+                // un errore a metà strada arriva come nota in fondo a una risposta "riuscita"
+                val end = java.io.RandomAccessFile(tmp, "r").use { r -> r.seek(maxOf(0, r.length() - 600)); ByteArray((r.length() - r.filePointer).toInt()).also(r::readFully).toString(Charsets.UTF_8) }
+                if ("\"remark\"" in end && "error" in end || !end.trimEnd().endsWith("}")) throw Osm.Incomplete(end.takeLast(200))
+                check(tmp.renameTo(dst)); return
+            } catch (e: java.net.UnknownHostException) { last = e; if (k >= 1) break } catch (e: java.io.IOException) { last = e }
+        }
+        throw last!!
+    }
+    /** Un file vuoto vuol dire che lì la tile non esiste. */
+    private suspend fun terrain(x: Int, y: Int, dst: File) { if (dst.exists()) return; val tmp = File(dst.path + ".tmp"); var last: Exception? = null
+        for (k in 0 until 4) { if (k > 0) delay(800L * k); try { http("$TERRAIN/${Grid.ZOOM}/$x/$y.png").use { c -> tmp.outputStream().use { c.stream.copyTo(it) } }; check(tmp.renameTo(dst)); return } catch (e: HttpError) { if (e.code == 404) { dst.createNewFile(); return }; last = e } catch (e: java.io.IOException) { last = e } }
+        throw last!! }
+    private fun pixels(f: File): IntArray { val b = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inScaled = false; inPremultiplied = false }) ?: throw java.io.IOException("tile"); return IntArray(65536).also { b.getPixels(it, 0, 256, 0, 0, 256, 256); b.recycle() } }
 
     class BadHash : Exception(); class NoSpace : Exception()
 
@@ -181,12 +251,13 @@ class Conn(val stream: InputStream, val code: Int, private val onClose: () -> Un
 
 class HttpError(val code: Int) : java.io.IOException("HTTP $code")
 
-fun http(url: String, from: Long = 0): Conn {
+fun http(url: String, from: Long = 0, wait: Int = 30_000, hold: (HttpURLConnection) -> Unit = {}): Conn {
     var u = URL(url)
     repeat(6) {
         val c = u.openConnection() as HttpURLConnection
-        c.connectTimeout = 15_000; c.readTimeout = 30_000; c.instanceFollowRedirects = false
-        c.setRequestProperty("User-Agent", "Bric"); if (from > 0) c.setRequestProperty("Range", "bytes=$from-")
+        c.connectTimeout = 15_000; c.readTimeout = wait; c.instanceFollowRedirects = false
+        c.setRequestProperty("User-Agent", "Bric/${BuildConfig.VERSION_NAME} (Android)"); if (from > 0) c.setRequestProperty("Range", "bytes=$from-")
+        hold(c)
         when (val code = c.responseCode) {
             in 300..399 -> { u = URL(u, c.getHeaderField("Location")); check(u.protocol == "https"); c.disconnect() }
             200, 206 -> return Conn(c.inputStream, code) { c.disconnect() }

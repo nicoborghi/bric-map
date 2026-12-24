@@ -56,7 +56,7 @@
     <string name="now">adesso</string>
     <string name="arrive_sunset">Arrivo %1$s · tramonto %2$s</string>
     <string name="after_dark">Partendo a quest\'ora arriveresti dopo il tramonto.</string>
-    <string name="outside">Questo percorso è fuori dalle zone installate: puoi seguirlo, ma senza sentieri né punti utili. Puoi scaricare la zona da Mappe.</string>
+    <string name="outside">Questo percorso è fuori dalle zone installate: puoi seguirlo, ma senza sentieri né punti utili. Puoi aggiungere la zona da Mappe.</string>
     <string name="unmatched">%1$s non corrispondono a un sentiero sulla mappa. Il sentiero potrebbe esistere lo stesso: controlla prima di partire.</string>
     <string name="accept">Accetta così</string>
     <string name="keep_original">Usa traccia originale</string>
@@ -146,8 +146,8 @@
     <string name="old_fix">Questa posizione non è recente: nel frattempo potresti aver cambiato posto.</string>
     <string name="where_msg">La mia posizione: %1$s, %2$s (alle %3$s, precisione %4$d m)</string>
     <string name="lets_walk">Andiamo a camminare</string>
-    <string name="attribution_short">© OpenStreetMap · TINITALY · Natural Earth</string>
-    <string name="attribution_long">Mappa: © OpenStreetMap contributors, licenza ODbL (openstreetmap.org/copyright).\nQuote: TINITALY/1.1, Tarquini S. e altri (2023), INGV, CC BY 4.0, doi.org/10.13127/tinitaly/1.1, rielaborate.\nMappa del mondo: Natural Earth.\nMotore della mappa: MapLibre Native (BSD). Caratteri: Bricolage Grotesque e Noto Sans (OFL). Icone di base: Material Icons (Apache 2.0).</string>
+    <string name="attribution_short">© OpenStreetMap · TINITALY · Copernicus · Natural Earth</string>
+    <string name="attribution_long">Mappa: © OpenStreetMap contributors, licenza ODbL (openstreetmap.org/copyright).\nQuote: TINITALY/1.1, Tarquini S. e altri (2023), INGV, CC BY 4.0, doi.org/10.13127/tinitaly/1.1, rielaborate; Copernicus DEM GLO-30, © DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, fornito nell\'ambito di COPERNICUS da Unione europea ed ESA, tutti i diritti riservati. Aree scelte sulla mappa: Terrain Tiles, fonti su github.com/tilezen/joerd/blob/master/docs/attribution.md.\nMappa del mondo: Natural Earth.\nMotore della mappa: MapLibre Native (BSD). Caratteri: Bricolage Grotesque e Noto Sans (OFL). Icone di base: Material Icons (Apache 2.0).</string>
     <string name="map_active">%1$s, versione %2$s: pronta anche senza rete.</string>
     <string name="map_loading">%1$d di %2$d MB</string>
     <string name="pause_dl">Metti in pausa</string>
@@ -168,7 +168,7 @@
     <string name="ob1_title">Bric</string>
     <string name="ob1_text">I tuoi sentieri in tasca, anche senza rete.\n\nDue passaggi e si parte.</string>
     <string name="ob2_title">La mappa</string>
-    <string name="ob2_text">Scegli la zona dove cammini di più. Si scarica una volta sola e poi funziona senza connessione: meglio con il Wi-Fi. Le altre si aggiungono dal menu Mappe.</string>
+    <string name="ob2_text">Scegli la zona dove cammini di più. La Liguria è già nell\'app; le altre si scaricano una volta e poi funzionano senza connessione. Più avanti, da Mappe, puoi aggiungere qualsiasi area del mondo.</string>
     <string name="ob3_title">La batteria</string>
     <string name="pace">Il tuo passo</string>
     <string name="pace_new">Stima di partenza, impara camminando</string>
@@ -262,4 +262,20 @@
     <string name="map_pick">Quale zona scarico?</string>
     <string name="hand">Sposta la mappa</string>
     <string name="hand_hint">Sposta la mappa col dito. Tocca la matita per tornare a disegnare.</string>
+    <string name="area_title">Scarica quest\'area</string>
+    <string name="area_text">Sposta la mappa finché il riquadro copre dove vai: 24 × 24 km, sentieri da OpenStreetMap. Da 30 a 60 MB da scaricare, meglio con il Wi-Fi; sul telefono ne restano circa 10.</string>
+    <string name="area_zoom">Ingrandisci sul posto dove vuoi andare.</string>
+    <string name="area_get">Scarica</string>
+    <string name="area_ask">Chiedo i sentieri a OpenStreetMap: può volerci qualche minuto…</string>
+    <string name="area_heights">Scarico le quote…</string>
+    <string name="area_make">Preparo la mappa…</string>
+    <string name="area_stop">Interrompi</string>
+    <string name="area_wait">Sto scaricando un\'altra mappa.</string>
+    <string name="area_busy">I server di OpenStreetMap sono occupati. Riprova fra qualche minuto.</string>
+    <string name="area_net">La connessione manca o si è interrotta. Riprova: ciò che è già arrivato resta.</string>
+    <string name="area_bad">Non riesco a preparare quest\'area. Prova a spostare un po\' il riquadro.</string>
+    <string name="area_big">Qui i dati sono troppi per questo telefono. Prova un\'area fuori città.</string>
+    <string name="area_else">Vai altrove? Scegli un\'area qualsiasi del mondo: i sentieri arrivano da OpenStreetMap.</string>
+    <string name="area_pick">Scegli un\'area sulla mappa</string>
+    <string name="map_own">Usa %1$s (già nell\'app)</string>
 </resources>

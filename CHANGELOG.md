@@ -2,12 +2,13 @@
 
 ## 1.0.0
 Prima versione di Bric.
-- Mappe delle regioni italiane con i segnavia, da scaricare ed eliminare, anche senza rete
+- Liguria già nell'app; Emilia-Romagna e Villach da scaricare pronte
+- "Scarica quest'area": 24 × 24 km in qualsiasi parte del mondo, da OpenStreetMap, poi utilizzabili senza rete
 - Mappa del mondo a bassa risoluzione sempre inclusa
 - Percorsi da GPX, a tappe toccando la mappa, disegnati con la matita o camminando liberamente
 - Orario di arrivo che impara dal tuo passo
 - Uscite, correzioni e cartolina ricordo
 - Mentre disegni, due dita o la mano spostano la mappa
-- Al primo avvio scegli tu la zona da scaricare
+- Al primo avvio scegli tu la zona
 - Dove sono: coordinate da copiare o condividere
 - Italiano e inglese

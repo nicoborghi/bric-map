@@ -3,8 +3,8 @@
 **In casa (5 minuti)**
 1. Installa e apri. Completa il benvenuto: la mappa si prepara e arriva a "pronta anche senza rete".
 2. Esplora: si vedono sentieri, ombre e **simboli dei segnavia**? Scorri, ingrandisci, cerca "Monte Antola".
-3. Matita: segui un sentiero col dito. Il tratto si aggancia? Tocca "Usa questo percorso".
-4. Apri un GPX scaricato da un sito, dal file manager, con "Apri con Gîu".
+3. Matita: segui un sentiero con un dito. Il tratto si aggancia? **Con due dita la mappa si sposta e si ingrandisce senza disegnare?** E con la mano? Tocca "Usa questo percorso".
+4. Apri un GPX scaricato da un sito, dal file manager, con "Apri con Bric".
 
 **Fuori, in modalità aereo (8 minuti)**
 5. Disegna un giro breve vicino a casa, tocca Parti, concedi i permessi. La posizione arriva entro un minuto o due?

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Prepara le 20 regioni italiane: contorni allargati di 6 km ed estratti OSM, poi le genera e scrive il catalogo.
 
-Uso:  GIU_DATA=<cartella dati> python tools/regioni.py [prepara] [genera [id...]] [catalogo]
+Uso:  BRIC_DATA=<cartella dati> python tools/regioni.py [prepara] [genera [id...]] [catalogo]
 La Liguria resta un rettangolo più ampio della regione (vedi build_map.py), perché da Genova si cammina anche oltre confine.
 """
 import hashlib, json, os, struct, subprocess, sys, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-DATA = Path(os.environ["GIU_DATA"])
+DATA = Path(os.environ["BRIC_DATA"])
 HERE = Path(__file__).resolve().parent
 AREE = DATA / "regioni"
 NOMI = {"Apulia": "Puglia", "Sicily": "Sicilia"}
@@ -62,10 +62,10 @@ def genera(ids):
     def one(rid):
         log = DATA / "work" / f"{rid}.log"
         with open(log, "w") as f:
-            r = subprocess.run([sys.executable, HERE / "build_map.py"], env={**os.environ, "GIU_REGION": rid}, stdout=f, stderr=subprocess.STDOUT)
+            r = subprocess.run([sys.executable, HERE / "build_map.py"], env={**os.environ, "BRIC_REGION": rid}, stdout=f, stderr=subprocess.STDOUT)
         print(rid, "ok" if r.returncode == 0 else f"FALLITA, vedi {log}", flush=True)
         return r.returncode
-    with ThreadPoolExecutor(int(os.environ.get("GIU_PARALLELI", "3"))) as ex:
+    with ThreadPoolExecutor(int(os.environ.get("BRIC_PARALLELI", "3"))) as ex:
         if any(ex.map(one, ids or sorted(p.stem for p in AREE.glob("*.geojson") if p.stem != "province"))):
             raise SystemExit(1)
 
@@ -100,7 +100,9 @@ def verifica(p):
 def catalogo():
     packs = [json.loads(p.read_text()) for p in sorted((DATA / "out").glob("*/*.json"))]
     packs = sorted((p for p in packs if "files" in p), key=lambda p: p["name"])
-    (DATA / "out" / "catalogo.json").write_text(json.dumps({"packs": packs}, ensure_ascii=False))
+    testo = json.dumps({"packs": packs}, ensure_ascii=False)
+    (DATA / "out" / "catalogo.json").write_text(testo)
+    (HERE.parent / "app/src/main/assets/catalogo.json").write_text(testo)  # elenco iniziale, visibile anche senza rete
     povere = []
     for p in packs:
         q = verifica(p)

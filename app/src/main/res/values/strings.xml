@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gîu</string>
-    <string name="open_with">Open with Gîu</string>
+    <string name="app_name">Bric</string>
+    <string name="open_with">Open with Bric</string>
     <string name="back">Back</string>
     <string name="menu">Menu</string>
     <string name="ok">OK</string>
@@ -20,7 +20,7 @@
     <string name="open_settings">Open settings</string>
     <string name="reading">Reading the route and matching it to the trails…</string>
     <string name="err_open">I can\'t open this file.</string>
-    <string name="err_link">Gîu opens GPX files. Download the file first, then share it.</string>
+    <string name="err_link">Bric opens GPX files. Download the file first, then share it.</string>
     <string name="home_title">Where to?</string>
     <string name="explore">Explore or draw</string>
     <string name="import_gpx">Open a GPX</string>
@@ -39,7 +39,7 @@
     <string name="drawn_route">Drawn route</string>
     <string name="free_walk">Free walk</string>
     <string name="explore_hint">Tap the map to set a start, stops and a finish: the route follows the trails. Use the pencil to draw it by hand.</string>
-    <string name="draw_hint">Follow the trails with your finger: the line snaps to them. Tap the pencil again to move the map and add stops.</string>
+    <string name="draw_hint">Trace the trails with one finger: the line snaps to them. Use two fingers, or the hand, to move the map.</string>
     <string name="start_free">Walk without a route</string>
     <string name="use_route">Use this route</string>
     <string name="distance">distance</string>
@@ -71,7 +71,7 @@
     <string name="mid_yes">Start here</string>
     <string name="mid_no">Leave as is</string>
     <string name="perm_title">Location</string>
-    <string name="perm_text">Gîu uses GPS to show where you are and record your hike. If your phone can, it also counts steps to recognise breaks. Your data stays on the phone.</string>
+    <string name="perm_text">Bric uses GPS to show where you are and record your hike. If your phone can, it also counts steps to recognise breaks. Your data stays on the phone.</string>
     <string name="perm_denied">I can\'t follow the hike without precise location. You can allow it in settings.</string>
     <string name="gps_off_title">GPS is off</string>
     <string name="gps_off_text">Turn on your phone\'s location to start.</string>
@@ -89,7 +89,7 @@
     <string name="ambiguous">Which pass are you on? Tap</string>
     <string name="paused">On a break</string>
     <string name="sunset_chip">Arrival after sunset (%1$s)</string>
-    <string name="variant_hint">Draw the detour with your finger</string>
+    <string name="variant_hint">Draw the variant with one finger, move the map with two</string>
     <string name="gps_turn_off">Turn GPS off and estimate</string>
     <string name="gps_turn_on">Turn GPS back on</string>
     <string name="share_trip">Share this hike</string>
@@ -155,7 +155,7 @@
     <string name="pause_dl">Pause</string>
     <string name="map_get">Download %1$s (%2$d MB)</string>
     <string name="map_listing">Looking for available maps…</string>
-    <string name="map_nolist">I can\'t read the list of maps. Check your connection.</string>
+    <string name="map_nolist">The list of maps may be out of date: the site isn\'t responding.</string>
     <string name="map_nospace">There isn\'t enough space on the phone.</string>
     <string name="map_badhash">The downloaded file was damaged. Try again.</string>
     <string name="map_neterror">Download interrupted. Try again: it resumes where it stopped.</string>
@@ -167,18 +167,18 @@
     <string name="map_delete">Delete %1$s?</string>
     <string name="map_delete_text">Only the map is deleted: routes and hikes are kept. You can download it again any time.</string>
     <string name="map_busy">A hike is in progress: finish it, then you can delete the map.</string>
-    <string name="bat_why">To save battery, the phone may close apps while the screen is off. That must not happen to Gîu during a hike.</string>
-    <string name="bat_allow">Let Gîu keep working</string>
-    <string name="bat_ok">Battery saving will not stop Gîu.</string>
-    <string name="bat_huawei">Your Huawei needs one more step: in Battery › App launch, turn off “Manage automatically” for Gîu and turn on all three switches, including “Run in background”.</string>
-    <string name="bat_samsung">On your Samsung: tap the button below, then Battery › Unrestricted. Also check that Gîu is not among the “Sleeping apps”.</string>
+    <string name="bat_why">To save battery, the phone may close apps while the screen is off. That must not happen to Bric during a hike.</string>
+    <string name="bat_allow">Let Bric keep working</string>
+    <string name="bat_ok">Battery saving will not stop Bric.</string>
+    <string name="bat_huawei">Your Huawei needs one more step: in Battery › App launch, turn off “Manage automatically” for Bric and turn on all three switches, including “Run in background”.</string>
+    <string name="bat_samsung">On your Samsung: tap the button below, then Battery › Unrestricted. Also check that Bric is not among the “Sleeping apps”.</string>
     <string name="bat_xiaomi">On your phone: turn on “Autostart” and under Battery saver choose “No restrictions”.</string>
     <string name="bat_oppo">On your phone: under Battery, allow background activity and auto-launch.</string>
     <string name="bat_generic">If the app closes by itself, open its settings and choose “Unrestricted” under Battery.</string>
-    <string name="ob1_title">Gîu</string>
-    <string name="ob1_text">The trails of Liguria in your pocket, even offline.\n\nTwo steps and you\'re off.</string>
+    <string name="ob1_title">Bric</string>
+    <string name="ob1_text">Your trails in your pocket, even offline.\n\nTwo steps and you\'re off.</string>
     <string name="ob2_title">The map</string>
-    <string name="ob2_text">You download it once, then it works without a connection. Wi-Fi is best. You can add more regions later from the Maps menu.</string>
+    <string name="ob2_text">Choose the area where you walk most. It downloads once and then works offline: Wi-Fi is best. You can add others from the Maps menu.</string>
     <string name="ob3_title">The battery</string>
     <string name="pace">Your pace</string>
     <string name="pace_new">Starting estimate, learns as you walk</string>
@@ -210,7 +210,7 @@
     <string name="backup_done">Data exported.</string>
     <string name="backup_fail">Export failed.</string>
     <string name="restore_done">Import complete: %1$d items added.</string>
-    <string name="restore_fail">This file is not a valid Gîu backup.</string>
+    <string name="restore_fail">This file is not a valid Bric backup.</string>
     <string name="updates">Updates</string>
     <string name="version">Version %1$s</string>
     <string name="checking">checking…</string>
@@ -256,4 +256,10 @@
     <string name="prof_tranquilla">Relaxed</string>
     <string name="prof_zaino">Heavy backpack</string>
     <string name="route_default">Route</string>
+    <string name="map_unavail">This map isn\'t available online yet. Try again later.</string>
+    <string name="map_zone">Area</string>
+    <string name="map_change">Change</string>
+    <string name="map_pick">Which area should I download?</string>
+    <string name="hand">Move the map</string>
+    <string name="hand_hint">Move the map with your finger. Tap the pencil to go back to drawing.</string>
 </resources>

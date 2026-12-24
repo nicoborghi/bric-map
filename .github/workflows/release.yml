@@ -13,21 +13,21 @@ jobs:
         run: grep -q "versionName = \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts
       - name: Chiave di firma
         env:
-          KEYSTORE: ${{ secrets.GIU_KEYSTORE_BASE64 }}
-          PASSWORD: ${{ secrets.GIU_KEYSTORE_PASSWORD }}
+          KEYSTORE: ${{ secrets.BRIC_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.BRIC_KEYSTORE_PASSWORD }}
         run: |
-          test -n "$KEYSTORE" || { echo "Manca il segreto GIU_KEYSTORE_BASE64"; exit 1; }
-          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/giu.jks"
-          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=giu\nkeyPassword=%s\n' "$RUNNER_TEMP/giu.jks" "$PASSWORD" "$PASSWORD" > "$RUNNER_TEMP/keystore.properties"
-          echo "GIU_KEYSTORE_PROPERTIES=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
+          test -n "$KEYSTORE" || { echo "Manca il segreto BRIC_KEYSTORE_BASE64"; exit 1; }
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/bric.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=bric\nkeyPassword=%s\n' "$RUNNER_TEMP/bric.jks" "$PASSWORD" "$PASSWORD" > "$RUNNER_TEMP/keystore.properties"
+          echo "BRIC_KEYSTORE_PROPERTIES=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
       - run: ./gradlew :core:test :app:testDebugUnitTest :app:assembleRelease --no-configuration-cache
       - name: Pubblica
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cp app/build/outputs/apk/release/app-release.apk giu.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs giu.apk
-          sha256sum giu.apk > giu.apk.sha256
+          cp app/build/outputs/apk/release/app-release.apk bric.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs bric.apk
+          sha256sum bric.apk > bric.apk.sha256
           awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## " {p = ($2 == v)} p && !/^## /' CHANGELOG.md > note.md
-          gh release create "$GITHUB_REF_NAME" giu.apk giu.apk.sha256 --title "Gîu ${GITHUB_REF_NAME#v}" --notes-file note.md --latest
+          gh release create "$GITHUB_REF_NAME" bric.apk bric.apk.sha256 --title "Bric ${GITHUB_REF_NAME#v}" --notes-file note.md --latest
       - if: always()
-        run: rm -f "$RUNNER_TEMP/giu.jks" "$RUNNER_TEMP/keystore.properties"
+        run: rm -f "$RUNNER_TEMP/bric.jks" "$RUNNER_TEMP/keystore.properties"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Schermate del README: interfaccia vera dai test, mappa vera della Liguria disegnata da MapLibre GL JS con lo stile dell'app.
 
-Uso:  GIU_DATA=<cartella dati> python tools/readme_shots.py     (scrive docs/schermate.webp; serve playwright con Chromium)
+Uso:  BRIC_DATA=<cartella dati> python tools/readme_shots.py     (scrive docs/schermate.webp; serve playwright con Chromium)
 """
 import http.server, json, os, re, shutil, subprocess, threading
 from pathlib import Path
@@ -10,7 +10,7 @@ from urllib.parse import unquote
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-DATA = Path(os.environ["GIU_DATA"])
+DATA = Path(os.environ["BRIC_DATA"])
 REPO = Path(__file__).resolve().parent.parent
 TMP = DATA / "work" / "readme"
 ASSETS = REPO / "app/src/main/assets"
@@ -73,7 +73,7 @@ map.on('style.load',async()=>{
 
 
 def test(filtro):
-    subprocess.run([REPO / "gradlew", "-q", ":app:testDebugUnitTest", "--rerun", "--tests", filtro], cwd=REPO, env={**os.environ, "GIU_README": str(TMP)}, check=True)
+    subprocess.run([REPO / "gradlew", "-q", ":app:testDebugUnitTest", "--rerun", "--tests", filtro], cwd=REPO, env={**os.environ, "BRIC_README": str(TMP)}, check=True)
 
 
 def main():

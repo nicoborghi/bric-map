@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gîu</string>
-    <string name="open_with">Apri con Gîu</string>
+    <string name="app_name">Bric</string>
+    <string name="open_with">Apri con Bric</string>
     <string name="back">Indietro</string>
     <string name="menu">Menu</string>
     <string name="ok">Va bene</string>
@@ -20,7 +20,7 @@
     <string name="open_settings">Apri le impostazioni</string>
     <string name="reading">Leggo il percorso e lo confronto con i sentieri…</string>
     <string name="err_open">Non riesco ad aprire questo file.</string>
-    <string name="err_link">Gîu apre i file GPX. Scarica prima il file, poi condividilo.</string>
+    <string name="err_link">Bric apre i file GPX. Scarica prima il file, poi condividilo.</string>
     <string name="home_title">Dove andiamo?</string>
     <string name="explore">Esplora o disegna</string>
     <string name="import_gpx">Apri un GPX</string>
@@ -39,7 +39,7 @@
     <string name="drawn_route">Percorso disegnato</string>
     <string name="free_walk">Camminata libera</string>
     <string name="explore_hint">Tocca la mappa per mettere partenza, tappe e arrivo: il percorso segue i sentieri. Con la matita lo disegni a mano.</string>
-    <string name="draw_hint">Segui i sentieri col dito: il tratto si aggancia da solo. Tocca di nuovo la matita per spostare la mappa e mettere tappe.</string>
+    <string name="draw_hint">Segui i sentieri con un dito: il tratto si aggancia da solo. Con due dita, o con la mano, sposti la mappa.</string>
     <string name="start_free">Cammina senza percorso</string>
     <string name="use_route">Usa questo percorso</string>
     <string name="distance">distanza</string>
@@ -71,7 +71,7 @@
     <string name="mid_yes">Parti da qui</string>
     <string name="mid_no">Lascia com\'è</string>
     <string name="perm_title">Posizione</string>
-    <string name="perm_text">Per mostrarti dove sei e registrare il giro, Gîu usa il GPS. Se il telefono li ha, conta anche i passi per riconoscere le soste. I dati restano sul telefono.</string>
+    <string name="perm_text">Per mostrarti dove sei e registrare il giro, Bric usa il GPS. Se il telefono li ha, conta anche i passi per riconoscere le soste. I dati restano sul telefono.</string>
     <string name="perm_denied">Senza la posizione precisa non posso seguire l\'escursione. Puoi autorizzarla dalle impostazioni.</string>
     <string name="gps_off_title">GPS spento</string>
     <string name="gps_off_text">Accendi la posizione del telefono per iniziare.</string>
@@ -89,7 +89,7 @@
     <string name="ambiguous">A quale passaggio sei? Tocca</string>
     <string name="paused">In pausa</string>
     <string name="sunset_chip">Arrivo dopo il tramonto (%1$s)</string>
-    <string name="variant_hint">Disegna la variante col dito</string>
+    <string name="variant_hint">Disegna la variante con un dito, sposta la mappa con due</string>
     <string name="gps_turn_off">Spegni il GPS e stima</string>
     <string name="gps_turn_on">Riaccendi il GPS</string>
     <string name="share_trip">Condividi il giro</string>
@@ -153,22 +153,22 @@
     <string name="pause_dl">Metti in pausa</string>
     <string name="map_get">Scarica %1$s (%2$d MB)</string>
     <string name="map_listing">Cerco le mappe disponibili…</string>
-    <string name="map_nolist">Non riesco a leggere l\'elenco delle mappe. Controlla la connessione.</string>
+    <string name="map_nolist">L\'elenco delle mappe potrebbe non essere aggiornato: il sito non risponde.</string>
     <string name="map_nospace">Non c\'è abbastanza spazio sul telefono.</string>
     <string name="map_badhash">Il file scaricato era danneggiato. Riprova.</string>
     <string name="map_neterror">Download interrotto. Riprova: riparte da dove era arrivato.</string>
-    <string name="bat_why">Per risparmiare batteria, il telefono può chiudere le app mentre lo schermo è spento. Durante un\'escursione non deve succedere a Gîu.</string>
-    <string name="bat_allow">Lascia lavorare Gîu</string>
-    <string name="bat_ok">Il risparmio energetico non fermerà Gîu.</string>
-    <string name="bat_huawei">Sul tuo Huawei c\'è un passo in più: in Batteria › Avvio app, disattiva “Gestisci automaticamente” per Gîu e attiva le tre voci, compresa “Esegui in background”.</string>
-    <string name="bat_samsung">Sul tuo Samsung: tocca il pulsante qui sotto, poi Batteria › Senza restrizioni. Controlla anche che Gîu non sia fra le “App in sospensione”.</string>
+    <string name="bat_why">Per risparmiare batteria, il telefono può chiudere le app mentre lo schermo è spento. Durante un\'escursione non deve succedere a Bric.</string>
+    <string name="bat_allow">Lascia lavorare Bric</string>
+    <string name="bat_ok">Il risparmio energetico non fermerà Bric.</string>
+    <string name="bat_huawei">Sul tuo Huawei c\'è un passo in più: in Batteria › Avvio app, disattiva “Gestisci automaticamente” per Bric e attiva le tre voci, compresa “Esegui in background”.</string>
+    <string name="bat_samsung">Sul tuo Samsung: tocca il pulsante qui sotto, poi Batteria › Senza restrizioni. Controlla anche che Bric non sia fra le “App in sospensione”.</string>
     <string name="bat_xiaomi">Sul tuo telefono: attiva “Avvio automatico” e in Risparmio batteria scegli “Nessuna restrizione”.</string>
     <string name="bat_oppo">Sul tuo telefono: nella voce Batteria consenti l\'attività in background e l\'avvio automatico.</string>
     <string name="bat_generic">Se l\'app si chiude da sola, apri le sue impostazioni e in Batteria scegli “Senza restrizioni”.</string>
-    <string name="ob1_title">Gîu</string>
-    <string name="ob1_text">I sentieri della Liguria in tasca, anche senza rete.\n\nDue passaggi e si parte.</string>
+    <string name="ob1_title">Bric</string>
+    <string name="ob1_text">I tuoi sentieri in tasca, anche senza rete.\n\nDue passaggi e si parte.</string>
     <string name="ob2_title">La mappa</string>
-    <string name="ob2_text">Si scarica una volta sola e poi funziona senza connessione. Meglio con il Wi-Fi. Altre regioni si aggiungono poi dal menu Mappe.</string>
+    <string name="ob2_text">Scegli la zona dove cammini di più. Si scarica una volta sola e poi funziona senza connessione: meglio con il Wi-Fi. Le altre si aggiungono dal menu Mappe.</string>
     <string name="ob3_title">La batteria</string>
     <string name="pace">Il tuo passo</string>
     <string name="pace_new">Stima di partenza, impara camminando</string>
@@ -200,7 +200,7 @@
     <string name="backup_done">Dati esportati.</string>
     <string name="backup_fail">Esportazione non riuscita.</string>
     <string name="restore_done">Importazione riuscita: %1$d elementi aggiunti.</string>
-    <string name="restore_fail">Questo file non è un backup di Gîu valido.</string>
+    <string name="restore_fail">Questo file non è un backup di Bric valido.</string>
     <string name="updates">Aggiornamenti</string>
     <string name="version">Versione %1$s</string>
     <string name="checking">controllo…</string>
@@ -256,4 +256,10 @@
     <string name="prof_tranquilla">Tranquilla</string>
     <string name="prof_zaino">Zaino pesante</string>
     <string name="route_default">Percorso</string>
+    <string name="map_unavail">Questa mappa non è ancora disponibile online. Riprova più tardi.</string>
+    <string name="map_zone">Zona</string>
+    <string name="map_change">Cambia</string>
+    <string name="map_pick">Quale zona scarico?</string>
+    <string name="hand">Sposta la mappa</string>
+    <string name="hand_hint">Sposta la mappa col dito. Tocca la matita per tornare a disegnare.</string>
 </resources>

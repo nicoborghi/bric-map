@@ -1,4 +1,4 @@
-schema_name: GiuMondo
+schema_name: BricMondo
 schema_description: Mappa del mondo a bassa risoluzione
 attribution: 'Natural Earth'
 args:

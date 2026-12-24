@@ -101,7 +101,7 @@ def style(c):
     for k, mz, s in (("hamlet", 13.5, 11), ("suburb", 13, 12), ("village", 11, 12.5), ("town", 8.5, 14), ("city", 7, 17)):
         add("place-" + k, "symbol", "poi", ["==", ["get", "kind"], k], {"text-field": ["get", "name"], "text-font": M, "text-size": s, "text-max-width": 8},
             {"text-color": c["text"], **halo}, mz)
-    return {"version": 8, "name": "Gîu", "glyphs": "asset://fonts/{fontstack}/{range}.pbf",
+    return {"version": 8, "name": "Bric", "glyphs": "asset://fonts/{fontstack}/{range}.pbf",
             "sources": {"world": {"type": "vector", "url": "{WORLD}", "attribution": "Natural Earth"},
                         "cover": {"type": "geojson", "data": {"type": "Feature", "properties": {}, "geometry": "{OUTLINE}"}},
                         "map": {"type": "vector", "url": "{MAP}", "attribution": "© OpenStreetMap contributors"},

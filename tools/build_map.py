@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Genera il pacchetto mappa offline di Gîu da estratti OSM e TINITALY.
+"""Genera il pacchetto mappa offline di Bric da estratti OSM e TINITALY.
 
-Uso:  GIU_DATA=<cartella dati> python build_map.py [passi...]
+Uso:  BRIC_DATA=<cartella dati> python build_map.py [passi...]
 Passi: extract dem graph poi contours tiles hillshade package (predefinito: tutti)
 """
 import array, gzip, hashlib, json, math, os, struct, subprocess, sys, zlib
@@ -10,21 +10,21 @@ from pathlib import Path
 
 import numpy as np
 
-REGION = os.environ.get("GIU_REGION", "liguria")
-DATA = Path(os.environ["GIU_DATA"])
+REGION = os.environ.get("BRIC_REGION", "liguria")
+DATA = Path(os.environ["BRIC_DATA"])
 # contorno preparato da regioni.py; senza contorno la zona è un rettangolo
 AREA_FILE = DATA / "regioni" / f"{REGION}.geojson"
 AREA = json.loads(AREA_FILE.read_text()) if AREA_FILE.exists() else None
-REGION_NAME = AREA["properties"]["name"] if AREA else os.environ.get("GIU_REGION_NAME", "Liguria e confini")
+REGION_NAME = AREA["properties"]["name"] if AREA else os.environ.get("BRIC_REGION_NAME", "Liguria e confini")
 if AREA:
     _p = [c for poly in AREA["geometry"]["coordinates"] for c in poly[0]]
     BBOX = (math.floor(min(c[0] for c in _p) * 50) / 50, math.floor(min(c[1] for c in _p) * 50) / 50,
             math.ceil(max(c[0] for c in _p) * 50) / 50, math.ceil(max(c[1] for c in _p) * 50) / 50)
 else:
-    BBOX = tuple(float(x) for x in os.environ.get("GIU_BBOX", "7.35,43.70,10.25,44.75").split(","))
+    BBOX = tuple(float(x) for x in os.environ.get("BRIC_BBOX", "7.35,43.70,10.25,44.75").split(","))
 WORK, OUT = DATA / "work" / REGION, DATA / "out" / REGION
 HERE = Path(__file__).resolve().parent
-VERSION = os.environ.get("GIU_MAP_VERSION", "2026.12")
+VERSION = os.environ.get("BRIC_MAP_VERSION", "2026.12")
 
 
 def run(*cmd):
@@ -306,9 +306,9 @@ def tiles():
     sea = WORK / "sea.gpkg"
     sea.unlink(missing_ok=True)
     run("ogr2ogr", "-f", "GPKG", "-nln", "sea", "-clipsrc", w - .1, s - .1, e + .1, n + .1, sea, shp)
-    run(os.environ.get("GIU_JAVA25", "/usr/bin/java"), "-Xmx" + os.environ.get("GIU_XMX", "10g"), "-jar", DATA / "tools" / "planetiler.jar", "generate-custom", f"--schema={HERE / 'map_schema.yml'}",
+    run(os.environ.get("BRIC_JAVA25", "/usr/bin/java"), "-Xmx" + os.environ.get("BRIC_XMX", "10g"), "-jar", DATA / "tools" / "planetiler.jar", "generate-custom", f"--schema={HERE / 'map_schema.yml'}",
         *([f"--polygon={poly()}"] if AREA else []), f"--work={WORK}", f"--bounds={w},{s},{e},{n}", f"--output={OUT / (REGION + '.pmtiles')}", "--force", "--maxzoom=14",
-        "--threads=" + os.environ.get("GIU_THREADS", "12"), f"--tmpdir={WORK / 'tmp'}")
+        "--threads=" + os.environ.get("BRIC_THREADS", "12"), f"--tmpdir={WORK / 'tmp'}")
 
 
 def hillshade():

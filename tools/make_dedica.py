@@ -13,8 +13,8 @@ a.add_argument("--firma", default="")
 a = a.parse_args()
 text = (sys.stdin.buffer if a.testo == "-" else open(a.testo, "rb")).read().decode("utf-8").strip()
 sys.stdout.buffer.write(f"""<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Gîu" xmlns="http://www.topografix.com/GPX/1/1" xmlns:giu="https://nicoborghi.github.io/giu-map/gpx/1">
-<metadata><name>Gîu</name></metadata>
-<extensions><giu:dedica><giu:titolo>{escape(a.titolo)}</giu:titolo><giu:testo>{escape(text)}</giu:testo><giu:firma>{escape(a.firma)}</giu:firma></giu:dedica></extensions>
+<gpx version="1.1" creator="Bric" xmlns="http://www.topografix.com/GPX/1/1" xmlns:bric="https://nicoborghi.github.io/bric-map/gpx/1">
+<metadata><name>Bric</name></metadata>
+<extensions><bric:dedica><bric:titolo>{escape(a.titolo)}</bric:titolo><bric:testo>{escape(text)}</bric:testo><bric:firma>{escape(a.firma)}</bric:firma></bric:dedica></extensions>
 </gpx>
 """.encode())

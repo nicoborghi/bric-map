@@ -1,6 +1,6 @@
 # Bric
 
-App Android per camminare: mappe offline con i segnavia, percorsi da GPX, a tappe o disegnati a mano, e un orario di arrivo che impara dal tuo passo. Italiano e inglese. Nessun account, nessuna pubblicità, nessun servizio Google.
+App Android per escursionismo: mappe offline con i segnavia, percorsi da GPX, a tappe o disegnati a mano, e un orario di arrivo che impara dal tuo passo. Italiano e inglese. Nessun account e nessuna pubblicità.
 
 ![Tappe sulla mappa, scheda del percorso, in cammino](docs/schermate.webp)
 

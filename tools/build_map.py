@@ -57,7 +57,7 @@ def dem():
     """Griglia a 1 secondo d'arco, passo verticale 0.5 m, blocchi 128x128 compressi."""
     import rasterio
     tifs = []
-    for z in sorted((DATA / "dem").glob("w*_s10.zip")):
+    for z in sorted((DATA / "dem").glob("[ew]*_s10.zip")):
         tifs.append(f"/vsizip/{z}/" + next(n for n in __import__("zipfile").ZipFile(z).namelist() if n.endswith(".tif")))
     run("gdalbuildvrt", "-q", "-overwrite", WORK / "dem.vrt", *tifs)
     w, s, e, n = BBOX

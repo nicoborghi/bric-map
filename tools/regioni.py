@@ -4,7 +4,7 @@
 Uso:  GIU_DATA=<cartella dati> python tools/regioni.py [prepara] [genera [id...]] [catalogo]
 La Liguria resta un rettangolo più ampio della regione (vedi build_map.py), perché da Genova si cammina anche oltre confine.
 """
-import json, os, subprocess, sys
+import hashlib, json, os, struct, subprocess, sys, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -70,13 +70,46 @@ def genera(ids):
             raise SystemExit(1)
 
 
+def verifica(p):
+    """File integri e quote sotto i sentieri: se mancano tile TINITALY la zona nasce senza rilievo e senza errori."""
+    import numpy as np
+    d = DATA / "out" / p["id"]
+    for f in p["files"]:
+        b = (d / f["name"]).read_bytes()
+        if len(b) != f["size"] or hashlib.sha256(b).hexdigest() != f["sha256"]:
+            raise SystemExit(f"{f['name']}: non corrisponde al suo elenco")
+    g, r = (d / f"{p['id']}.graph").read_bytes(), (d / f"{p['id']}.dem").read_bytes()
+    n = struct.unpack("<4s9i3i", g[:52])[2]
+    la, lo = np.frombuffer(g, "<i4", n, 52) / 1e7, np.frombuffer(g, "<i4", n, 52 + 4 * n) / 1e7
+    _, _, w, h, B, nb, west, north, st, _ = struct.unpack("<4siiiiidddd", r[:56])
+    off, base, bx = np.frombuffer(r, "<i4", nb + 1, 56), 56 + 4 * (nb + 1), -(-w // B)
+    x, y = ((lo - west) / st).astype(int), ((north - la) / st).astype(int)
+    key = np.where((x >= 0) & (x < w) & (y >= 0) & (y < h), (y // B) * bx + x // B, -1)
+    order = np.argsort(key)
+    ks, ok = key[order], 0
+    for t in np.unique(ks):
+        if t < 0 or off[t] == off[t + 1]:
+            continue
+        s = order[np.searchsorted(ks, t):np.searchsorted(ks, t, "right")]
+        q = np.frombuffer(zlib.decompress(r[base + off[t]:base + off[t + 1]]), "<i2").reshape(B, B).astype(np.int32)
+        q[:, 0] = np.cumsum(q[:, 0])
+        ok += int((np.cumsum(q, 1).astype(np.int16)[y[s] % B, x[s] % B] != -32768).sum())
+    return ok / n
+
+
 def catalogo():
     packs = [json.loads(p.read_text()) for p in sorted((DATA / "out").glob("*/*.json"))]
     packs = sorted((p for p in packs if "files" in p), key=lambda p: p["name"])
     (DATA / "out" / "catalogo.json").write_text(json.dumps({"packs": packs}, ensure_ascii=False))
+    povere = []
     for p in packs:
-        print(f"{p['id']:24s} {sum(f['size'] for f in p['files']) / 1e6:6.0f} MB")
+        q = verifica(p)
+        print(f"{p['id']:24s} {sum(f['size'] for f in p['files']) / 1e6:6.0f} MB  quote {q:7.2%}")
+        if q < 0.97:
+            povere.append(p["id"])
     print("totale", round(sum(f["size"] for p in packs for f in p["files"]) / 1e9, 1), "GB")
+    if povere:
+        raise SystemExit("Quote mancanti sotto i sentieri: " + " ".join(povere))
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -73,4 +74,23 @@ class ScreenshotTest {
     @Test fun dedica() = shot("c-dedica") { DedicaScreen(Dedication("Titolo di prova", "Qui comparirà il testo della dedica.\n\nSu più righe.", "Firma")) {} }
     @Test fun segnavia() = shot("d-segnavia") { Column(Modifier.padding(30.dp)) { for (l in listOf("red:white::⸫:red", "red:white:red_triangle", "red:white:red_triangle_line", "red:white:red_dot", "red:white::●●:red", "red:white:red_x", "red:white:red_cross", "red:white:red_diamond_line", "red:white::■■:red", "red:white::=:red", "red:white::❚❚:red", "red:red:white_stripe:AV:black", "blue:green:blue_lower:SL:white", "blue:blue:shell_modern", "red:green:yellow_dot", "red:white:red_lower").chunked(4)) Row { for (x in l) Box(Modifier.padding(10.dp)) { SignIcon(x, 64) } }; Row { for (p in PoiType.entries) Box(Modifier.padding(4.dp)) { PoiIcon(p, 40) } } } }
     @Test fun impostazioni() = shot("e-tema-scuro-home", true) { HomeContent(emptyList(), true, false, {}, {}, {}, {}, {}, {}, "1.1.0") {} }
+
+    // ── Schermate del README, con la mappa disegnata a parte da tools/readme_shots.py ──
+    private val readme = System.getenv("GIU_README")?.let(::File)
+    private val tratto by lazy { route.cut(0.0, route.length * .8) }
+    private val tappe get() = listOf(0.0, .5, .8).map { route.at(route.length * it) }
+    @Test fun `readme 1, dati per la mappa`() {
+        org.junit.Assume.assumeTrue(readme != null && File(readme, "simboli.txt").exists()); val d = readme!!
+        fun line(r: Route, a: Double, b: Double) = r.slice(a, b).joinToString(",", "[", "]") { "[${it.lon},${it.lat}]" }
+        fun pt(p: Pt) = "[${p.lon},${p.lat}]"
+        val s = walkUi(.22).st.s!!
+        File(d, "percorso.json").writeText("""{"tutto":${line(route, 0.0, route.length)},"tratto":${line(tratto, 0.0, tratto.length)},"fatto":${line(route, 0.0, s)},"resto":${line(route, s, route.length)},"qui":${pt(route.at(s))},"tappe":${tappe.map(::pt)}}""")
+        val out = File(d, "simboli").apply { mkdirs() }
+        File(d, "simboli.txt").readLines().forEachIndexed { i, id -> Signs.image(id, 48)?.let { b -> File(out, "$i.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
+    }
+    private fun readmeShot(n: String, c: @Composable () -> Unit) { val f = File(readme ?: File("manca"), "mappa-$n.png"); org.junit.Assume.assumeTrue(f.exists())
+        val img = android.graphics.BitmapFactory.decodeFile(f.path).asImageBitmap(); shot("readme-$n") { CompositionLocalProvider(LocalFakeMapImage provides img) { c() } } }
+    @Test fun `readme tappe`() = readmeShot("tappe") { Esplora(tappe.map { Piece.Stop(it) }, Composed(tratto, listOf(0.0, 1.0, 2.0), 1.0)) }
+    @Test fun `readme percorso`() = readmeShot("percorso") { RouteContent(route.name, route, Profile.defaults()[0], 0, {}, false, false, 1, { MapPane(MapCtl(), it) }, {}, {}, {}, {}, {}, {}, {}, {}, {}, { BigButton(t(R.string.start), Modifier.fillMaxWidth(), Ic.Walk) {} }, now = t0 + 4 * 3_600_000) }
+    @Test fun `readme cammino`() { if (readme != null) { val u = walkUi(.22); readmeShot("cammino") { Walk(u) } } }
 }

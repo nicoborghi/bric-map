@@ -55,6 +55,10 @@ def prepara():
 
 
 def genera(ids):
+    # con quote mancanti build_map.py finirebbe senza errori, ma la zona avrebbe buchi nel rilievo
+    attesi = {Path(x).name for x in (DATA / "dem" / "all.txt").read_text().split()}
+    if mancanti := sorted(attesi - {p.name for p in (DATA / "dem").glob("*.zip")}):
+        raise SystemExit(f"Mancano {len(mancanti)} ZIP TINITALY: {' '.join(mancanti)}")
     def one(rid):
         log = DATA / "work" / f"{rid}.log"
         with open(log, "w") as f:

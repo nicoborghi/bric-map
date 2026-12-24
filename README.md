@@ -1,28 +1,13 @@
 # Gîu
 
-App Android di escursionismo per la Liguria: mappa offline con segnavia, percorsi da GPX o disegnati a mano, orario di arrivo che impara dal passo di chi cammina. Nessun account, nessun server, nessun servizio Google.
+App Android per camminare: mappe offline con i segnavia, percorsi da GPX, a tappe o disegnati a mano, e un orario di arrivo che impara dal tuo passo. Italiano e inglese. Nessun account, nessuna pubblicità, nessun servizio Google.
 
-- `core/`: motore in Kotlin puro (aggancio ai sentieri, avanzamento, tempi, simulatore nei test)
-- `app/`: app Android (Compose, MapLibre Native)
-- `tools/`: generazione di mappa, stile, QR, chiave di firma e dedica
-- `docs/`: pagina di installazione
+![Tappe sulla mappa, scheda del percorso, in cammino](docs/schermate.webp)
 
-## Compilare
-Servono JDK 21 e Android SDK (`platforms;android-37.2`, `build-tools;36.0.0`).
+**Installare**: [nicoborghi.github.io/giu-map](https://nicoborghi.github.io/giu-map/), Android 8 o successivo.
 
-    ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug
-    ./gradlew :app:assembleRelease                                  # mappa da scaricare nell'app
-    ./gradlew :app:assembleRelease -PbundleMap=$GIU_DATA/out/liguria   # mappa inclusa, per le prove
+**Compilare**: JDK 21 e Android SDK, poi `./gradlew :core:test :app:testDebugUnitTest :app:assembleRelease`.
 
-Senza `keystore.properties` l'APK è firmato con la chiave di debug.
+**Mappe**: `tools/build_map.py` (Liguria) e `tools/regioni.py` (le altre 19 regioni); vedi [PUBBLICARE.md](PUBBLICARE.md). Scelte e limiti in [DECISIONS.md](DECISIONS.md) e [PROGRESS.md](PROGRESS.md).
 
-## Rigenerare la mappa
-Mette tutto in `$GIU_DATA`: estratti Geofabrik in `osm/`, ZIP TINITALY in `dem/`, `water-polygons-split-4326.zip` come `water/water.zip`, `planetiler.jar` in `tools/`. Servono osmium-tool, GDAL, Java 25 e i pacchetti Python `osmium rasterio numpy pillow pmtiles mercantile`.
-
-    GIU_DATA=~/giu-data python tools/build_map.py
-
-Altre zone: imposta `GIU_REGION`, `GIU_REGION_NAME`, `GIU_BBOX`, poi aggiungi l'id a `catalogo.json` nella release `mappe`. L'app la mostra senza aggiornamenti.
-
-Vedi anche [PUBBLICARE.md](PUBBLICARE.md), [CHECKLIST.md](CHECKLIST.md), [DECISIONS.md](DECISIONS.md), [PROGRESS.md](PROGRESS.md).
-
-Dati: © OpenStreetMap contributors (ODbL); TINITALY/1.1, INGV (CC BY 4.0).
+Dati: © OpenStreetMap contributors (ODbL) · TINITALY/1.1, INGV (CC BY 4.0) · Natural Earth.

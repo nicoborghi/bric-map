@@ -11,11 +11,14 @@
 
        gh api -X POST repos/nicoborghi/giu-map/pages -f 'source[branch]=main' -f 'source[path]=/docs'
 
-5. **Mappa**. `--latest=false` è necessario: il QR scarica dalla release "latest", che deve restare quella dell'app.
+5. **Mappe** (20 zone). `--latest=false` è necessario: il QR scarica dalla release "latest", che deve restare quella dell'app.
 
-       cd ~/giu-data/out/liguria && echo liguria > catalogo.json
-       gh release create mappe -R nicoborghi/giu-map --latest=false --title "Mappe offline" --notes "© OpenStreetMap contributors (ODbL) · TINITALY/1.1 INGV (CC BY 4.0)" \
-         catalogo.json liguria.json liguria.pmtiles liguria-rilievo.pmtiles liguria.graph liguria.dem liguria.poi
+       cd ~/giu-data/out
+       gh release create mappe -R nicoborghi/giu-map --latest=false --title "Mappe offline" --notes "© OpenStreetMap contributors (ODbL) · TINITALY/1.1 INGV (CC BY 4.0)"
+       for d in */; do gh release upload mappe -R nicoborghi/giu-map --clobber "$d"*; done
+       gh release upload mappe -R nicoborghi/giu-map --clobber catalogo.json
+
+   Il catalogo va per ultimo: l'app propone solo zone già caricate.
 
 6. **Prima versione**: `git tag v1.0.0 && git push origin v1.0.0`. Actions compila, firma e pubblica. Poi prova il QR (`docs/qr.pdf`).
 
@@ -24,6 +27,15 @@
 2. Scrivi le novità in `CHANGELOG.md` sotto `## x.y.z`: compaiono nell'app.
 3. Se cambia il database: nuova migrazione in `Db.kt`, mai modificare `V1`, e un test.
 4. Commit, push, `git tag vx.y.z && git push origin vx.y.z`.
+
+## Rigenerare le mappe
+In `$GIU_DATA`: estratti Geofabrik dello stesso giorno in `osm/`, ZIP TINITALY in `dem/` con l'elenco `dem/all.txt`, Natural Earth in `ne/`, `water-polygons-split-4326.zip` come `water/water.zip`, `planetiler.jar` in `tools/`. Servono osmium-tool, GDAL, Java 25 e i pacchetti Python `osmium rasterio numpy pillow pmtiles mercantile shapely`.
+
+    export GIU_DATA=~/giu-data
+    python tools/build_map.py                          # Liguria
+    systemd-run --user --scope -p MemoryMax=40G python tools/regioni.py    # le altre 19 e il catalogo
+
+Il limite di memoria serve: senza, un errore può chiudere l'intera sessione.
 
 ## Verifica degli sviluppatori Android
 Pagine lette il 23 dicembre 2026: https://developer.android.com/developer-verification

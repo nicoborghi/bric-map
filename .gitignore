@@ -11,3 +11,4 @@ keystore.properties
 .idea/
 .kotlin/
 /dedica*.gpx
+__pycache__/

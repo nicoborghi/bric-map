@@ -22,7 +22,9 @@ def font(size, w):
 
 
 d.rectangle((0, 0, W, 400), fill="#0F6466")
-d.text((W / 2, 185), "Bric", font=font(190, 700), fill="#F6F3EC", anchor="mm")
+logo = Image.open(ROOT / "docs/icona-512.png").convert("RGBA").resize((200, 200), Image.LANCZOS)
+page.paste(logo, (W // 2 - 330, 85), logo)
+d.text((W / 2 + 105, 185), "Bric", font=font(190, 700), fill="#F6F3EC", anchor="mm")
 d.text((W / 2, 330), "I tuoi sentieri in tasca", font=font(50, 400), fill="#F6F3EC", anchor="mm")
 for x in range(0, W, 66):
     d.rectangle((x, 400, x + 54, 412), fill="#B8492A")

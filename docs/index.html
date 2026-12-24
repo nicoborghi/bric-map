@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bric</title><meta name="description" content="I tuoi sentieri in tasca, anche senza rete."><link rel="icon" href="icona.svg">
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bric</title><meta name="description" content="I tuoi sentieri in tasca, anche senza rete."><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="icona.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="alternate" hreflang="en" href="en.html">
 <style>
 @font-face{font-family:B;src:url(bricolage.ttf);font-weight:200 800}
 *{box-sizing:border-box}body{margin:0;background:#f6f3ec;color:#22393b;font:17px/1.5 B,system-ui,sans-serif}
@@ -7,13 +7,16 @@ header svg{display:block;width:100%;height:auto;margin-top:8px}.b{height:4px;bac
 main{padding:32px 24px 60px}.go{display:block;background:#0f6466;color:#fff;text-align:center;text-decoration:none;font-size:22px;font-weight:650;padding:20px;border-radius:14px}.go:focus-visible{outline:4px solid #b8492a;outline-offset:3px}
 h2{font-size:24px;margin:40px 0 8px}ol{padding:0;margin:0;list-style:none;counter-reset:n}li{counter-increment:n;padding:16px 0 16px 52px;position:relative;border-bottom:1px solid #d6cfc0}li:before{content:counter(n);position:absolute;left:0;top:14px;width:34px;height:34px;border-radius:9px;background:#cfe6e3;color:#0b4a4d;font-weight:700;display:grid;place-items:center}
 details{padding:14px 0;border-bottom:1px solid #d6cfc0}summary{font-weight:600;cursor:pointer;min-height:32px}small{color:#4a5e5f}a{color:#0f6466}
+header .t{display:flex;align-items:center;gap:18px;margin-bottom:14px}header .t img{width:84px;height:84px;border-radius:20px;box-shadow:0 0 0 2px #f6f3ec55}header h1{margin:0}.l{position:absolute;top:14px;right:18px;font-size:16px}.l a,.l b{display:inline-block;padding:9px 13px;border-radius:9px;color:#f6f3ec;text-decoration:none}.l b{background:#0b4a4d}.l a:focus-visible{outline:3px solid #f6f3ec}.s{width:100%;height:auto;margin-top:34px}
 </style></head><body>
-<header><div><h1>Bric</h1><p>I tuoi sentieri in tasca, anche senza rete.</p></div>
-<svg viewBox="0 0 560 170" aria-hidden="true"><path fill="#2f8587" d="M0 80C120 20 220 110 330 60S490 40 560 50V170H0z"/><path fill="#0b4a4d" d="M0 120C140 70 230 140 340 105S500 90 560 95V170H0z"/><path id="p" d="M60 172C400 168 420 140 290 122S240 78 380 70" fill="none" stroke="#f6f3ec" stroke-width="15" stroke-linecap="round"/><path d="M60 172C400 168 420 140 290 122S240 78 380 70" fill="none" stroke="#b8492a" stroke-width="4"/></svg></header><div class="b"></div>
+<header><nav class="l" aria-label="Lingua"><b aria-current="page">IT</b><a href="en.html" lang="en" hreflang="en" aria-label="English">EN</a></nav><div><div class="t"><img src="icona.svg" alt=""><h1>Bric</h1></div><p>I tuoi sentieri in tasca, anche senza rete.</p></div>
+<svg viewBox="0 0 560 170" aria-hidden="true"><path fill="#2f8587" d="M0 80C120 20 220 110 330 60S490 40 560 50V170H0z"/><path fill="#0b4a4d" d="M0 120C140 70 230 140 340 105S500 90 560 95V170H0z"/></svg></header><div class="b"></div>
 <main><a class="go" href="https://github.com/nicoborghi/bric-map/releases/latest/download/bric.apk">Scarica Bric</a>
+<img class="s" src="schermate.webp" width="1668" height="1169" alt="Tappe sulla mappa, scheda del percorso, in cammino">
 <h2>Come si installa</h2><ol><li>Tocca il pulsante e, a download finito, apri <b>bric.apk</b>.</li><li>Se il telefono lo chiede, consenti al browser di <b>installare app</b>, poi torna indietro.</li><li>Tocca <b>Installa</b>, poi apri Bric: ti guida passo passo.</li></ol>
 <h2>Se qualcosa si mette di mezzo</h2>
 <details><summary>Samsung dice che l'app è bloccata</summary><p>È Auto Blocker. Impostazioni › Sicurezza e privacy › Auto Blocker: spegnilo, installa Bric, poi riaccendilo. Potrebbe servire di nuovo per gli aggiornamenti.</p></details>
 <details><summary>Google Play Protect mostra un avviso</summary><p>Succede con le app che non arrivano dal Play Store. Se hai aperto questa pagina dal QR che ti è stato dato, puoi scegliere di installare comunque.</p></details>
-<details><summary>Quanto spazio serve?</summary><p>Circa 350 MB, quasi tutti per la mappa. Meglio scaricarla con il Wi-Fi.</p></details>
+<details><summary>Quanto spazio serve?</summary><p>Il download è di circa 300 MB, con la mappa della Liguria già dentro: meglio con il Wi-Fi. Una volta pronta ne occupa circa 600.</p></details>
+<h2>Le mappe</h2><p>La Liguria è inclusa. Emilia-Romagna e Villach si scaricano già pronte dal menu Mappe. Per ogni altro posto apri Esplora, inquadra dove vai e tocca <b>Scarica quest'area</b>: i sentieri arrivano da OpenStreetMap. Fallo prima di partire, con la rete.</p>
 <p><small>Per Android 8 o successivo. Nessun account, nessuna pubblicità: i dati restano sul telefono. Mappa © OpenStreetMap contributors, quote TINITALY/1.1 INGV. <a href="https://github.com/nicoborghi/bric-map">Codice</a></small></p></main></body></html>

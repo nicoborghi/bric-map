@@ -42,7 +42,7 @@ def extract():
         return
     parts = []
     jobs = []
-    for src in sorted((DATA / "osm").glob("*.osm.pbf")):
+    for src in sorted(Path(os.environ.get("BRIC_OSM", DATA / "osm")).glob("*.osm.pbf")):
         dst = WORK / f"clip-{src.name}"
         parts.append(dst)
         jobs.append(subprocess.Popen(["osmium", "extract", "--overwrite", "-b", ",".join(map(str, BBOX)), str(src), "-o", str(dst)]))
@@ -53,16 +53,40 @@ def extract():
 
 
 # ── Modello del terreno ───────────────────────────────────────
+def copernicus():
+    """Quote mondiali Copernicus GLO-30 (1 secondo d'arco) per le zone fuori dall'Italia; dove c'è, TINITALY sta sopra."""
+    import urllib.error, urllib.request
+    w, s, e, n = BBOX
+    out, d = [], DATA / "copernicus"
+    d.mkdir(exist_ok=True)
+    for la in range(math.floor(s), math.ceil(n)):
+        for lo in range(math.floor(w), math.ceil(e)):
+            k = f"Copernicus_DSM_COG_10_{'NS'[la < 0]}{abs(la):02d}_00_{'EW'[lo < 0]}{abs(lo):03d}_00_DEM"
+            f = d / f"{k}.tif"
+            if not f.exists():
+                try:
+                    urllib.request.urlretrieve(f"https://copernicus-dem-30m.s3.amazonaws.com/{k}/{k}.tif", d / "parziale")
+                except urllib.error.HTTPError as x:
+                    if x.code != 404:
+                        raise
+                    print("solo mare:", k)
+                    continue
+                (d / "parziale").rename(f)
+            out.append(f)
+    return out
+
+
 def dem():
     """Griglia a 1 secondo d'arco, passo verticale 0.5 m, blocchi 128x128 compressi."""
     import rasterio
+    w, s, e, n = BBOX
+    cop = copernicus() if os.environ.get("BRIC_COPERNICUS") else []
     tifs = []
     for z in sorted((DATA / "dem").glob("[ew]*_s10.zip")):
         tifs.append(f"/vsizip/{z}/" + next(n for n in __import__("zipfile").ZipFile(z).namelist() if n.endswith(".tif")))
     run("gdalbuildvrt", "-q", "-overwrite", WORK / "dem.vrt", *tifs)
-    w, s, e, n = BBOX
     run("gdalwarp", "-q", "-overwrite", "-multi", "-wo", "NUM_THREADS=8", "-t_srs", "EPSG:4326", "-te", w, s, e, n,
-        "-tr", 1 / 3600, 1 / 3600, "-r", "average", "-ot", "Float32", "-dstnodata", -9999, *(["-cutline", AREA_FILE] if AREA else []), WORK / "dem.vrt", WORK / "dem.tif")
+        "-tr", 1 / 3600, 1 / 3600, "-r", "average", "-ot", "Float32", "-dstnodata", -9999, *(["-cutline", AREA_FILE] if AREA else []), *cop, WORK / "dem.vrt", WORK / "dem.tif")
     with rasterio.open(WORK / "dem.tif") as r:
         a = r.read(1)
     h, wd = a.shape
@@ -368,7 +392,7 @@ def package():
         files.append({"name": p.name, "size": p.stat().st_size, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()})
     m = {"format": 1, "id": REGION, "name": REGION_NAME, "version": VERSION, "bbox": list(BBOX), "files": files,
          **({"outline": [[c for p in poly[0] for c in p] for poly in AREA["geometry"]["coordinates"]]} if AREA else {}),
-         "attribution": "© OpenStreetMap contributors (ODbL) · TINITALY/1.1, INGV (CC BY 4.0)"}
+         "attribution": "© OpenStreetMap contributors (ODbL) · TINITALY/1.1, INGV (CC BY 4.0)" + (" · Copernicus DEM: © DLR e.V. 2010-2014, © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA" if os.environ.get("BRIC_COPERNICUS") else "")}
     (OUT / f"{REGION}.json").write_text(json.dumps(m, ensure_ascii=False))
     print(REGION, f"totale {sum(x['size'] for x in files) / 1e6:.0f} MB")
 

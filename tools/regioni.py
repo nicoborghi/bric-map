@@ -11,6 +11,8 @@ from pathlib import Path
 DATA = Path(os.environ["BRIC_DATA"])
 HERE = Path(__file__).resolve().parent
 AREE = DATA / "regioni"
+# mappe pronte offerte dall'app: la Liguria è già dentro l'APK, il resto si scarica da OSM area per area
+PUBBLICATE = ("emilia-romagna", "villach")
 NOMI = {"Apulia": "Puglia", "Sicily": "Sicilia"}
 
 
@@ -100,7 +102,7 @@ def verifica(p):
 def catalogo():
     packs = [json.loads(p.read_text()) for p in sorted((DATA / "out").glob("*/*.json"))]
     packs = sorted((p for p in packs if "files" in p), key=lambda p: p["name"])
-    testo = json.dumps({"packs": packs}, ensure_ascii=False)
+    testo = json.dumps({"packs": [p for p in packs if p["id"] in PUBBLICATE]}, ensure_ascii=False)
     (DATA / "out" / "catalogo.json").write_text(testo)
     (HERE.parent / "app/src/main/assets/catalogo.json").write_text(testo)  # elenco iniziale, visibile anche senza rete
     povere = []

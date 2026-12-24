@@ -68,7 +68,7 @@ class DownloadTest {
     }
 
     @Test fun `senza sito le zone si vedono e l'errore è chiaro`() {
-        MapStore.BASE += "/manca"; val l = MapStore.cachedCatalog(); assertEquals(20, l.size); assertTrue(l.any { it.id == "liguria" }); assertTrue(runCatching { MapStore.catalog() }.isFailure)
-        MapStore.install(l.first { it.id == "molise" }, false); attendi(); assertEquals(G.ctx.getString(R.string.map_unavail), MapStore.progress.value!!.error)
+        MapStore.BASE += "/manca"; val l = MapStore.cachedCatalog(); assertEquals(setOf("emilia-romagna", "villach"), l.map { it.id }.toSet()); assertTrue(runCatching { MapStore.catalog() }.isFailure)
+        MapStore.install(l.first { it.id == "villach" }, false); attendi(); assertEquals(G.ctx.getString(R.string.map_unavail), MapStore.progress.value!!.error)
     }
 }

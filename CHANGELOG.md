@@ -1,5 +1,8 @@
 # Novità
 
+## 1.0.1
+- Icona nuova: il sentiero che sale al bric, all'alba
+
 ## 1.0.0
 Prima versione di Bric.
 - Liguria già nell'app; Emilia-Romagna e Villach da scaricare pronte

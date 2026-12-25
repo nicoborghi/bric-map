@@ -306,10 +306,8 @@ fun Onboarding(a: MainActivity, onDone: () -> Unit) { var step by remember { mut
 
 @Composable
 fun OnboardingFrame(step: Int, title: String, button: String, onNext: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize()) {
-    Box(Modifier.fillMaxWidth().height(if (step == 0) 300.dp else 150.dp).background(Pal.Teal)) { Canvas(Modifier.fillMaxSize()) { val w = size.width; val h = size.height
-        fun hill(y: Float, k: Float, c: Color) = drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(0f, h); lineTo(0f, y); cubicTo(w * .25f, y - k, w * .4f, y + k * .6f, w * .6f, y - k * .3f); cubicTo(w * .8f, y - k, w * .9f, y, w, y - k * .5f); lineTo(w, h); close() }, c)
-        hill(h * .72f, h * .2f, Color(0xFF2F8587)); hill(h * .86f, h * .14f, Pal.TealDeep) }
-        Image(androidx.compose.ui.res.painterResource(R.drawable.ic_fg), null, Modifier.align(Alignment.Center).statusBarsPadding().requiredSize(if (step == 0) 330.dp else 170.dp)) }
+    Box(Modifier.fillMaxWidth().height(if (step == 0) 300.dp else 150.dp).background(Pal.Teal)) {
+        Image(androidx.compose.ui.res.painterResource(R.drawable.panorama), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
     BrickLine()
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp)) { Text(title, style = MaterialTheme.typography.displaySmall); Spacer(Modifier.height(14.dp)); content() }
     BigButton(button, Modifier.navigationBarsPadding().padding(20.dp).fillMaxWidth(), onClick = onNext) }

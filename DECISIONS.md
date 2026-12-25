@@ -24,6 +24,6 @@
 
 **Aree da OpenStreetMap.** Quattro domande a Overpass, due alla volta, su due server pubblici alternati; quote dalle Terrain Tiles. `Osm.kt` e `Tiles.kt` scrivono gli stessi cinque file delle mappe pronte: percorsi, ricerca e stile non cambiano. A Overpass arrivano solo il riquadro scelto e l'indirizzo IP. Non si scaricano tile da openstreetmap.org, che ne vieta l'uso offline.
 
-**Icona.** Un sentiero a tornanti che disegna il monte. Tutte le versioni nascono da `tools/make_icon.py`.
+**Icona.** All'alba, un sentiero a tornanti che disegna il monte. Tutte le versioni nascono da `tools/make_icon.py`.
 
 **Release.** Tag e pubblicazione li fa Nicola, con `tools/pubblica.sh`.

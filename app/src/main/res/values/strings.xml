@@ -14,7 +14,6 @@
     <string name="undo">Undo last piece</string>
     <string name="retry">Try again</string>
     <string name="go_on">Continue</string>
-    <string name="later">Later</string>
     <string name="finish">Done</string>
     <string name="begin">Let\'s begin</string>
     <string name="open_settings">Open settings</string>
@@ -278,4 +277,5 @@
     <string name="area_else">Going somewhere else? Choose any area in the world: the trails come from OpenStreetMap.</string>
     <string name="area_pick">Choose an area on the map</string>
     <string name="map_own">Use %1$s (already in the app)</string>
+    <string name="map_prep">Preparing the map… %1$d%%</string>
 </resources>

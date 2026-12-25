@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         enableEdgeToEdge()
-        MapStore.load()
+        MapStore.load(); MapStore.ensureOwn()
         G.scope.launch { if (HikeControl.recover() != null) withContext(Dispatchers.Main) { if (nav.top !is Screen.Walk) nav.go(Screen.Walk); startServiceSafe() } }
         setContent {
             val pref by G.themeFlow.collectAsState()

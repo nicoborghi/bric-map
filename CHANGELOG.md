@@ -2,6 +2,7 @@
 
 ## 1.0.1
 - Icona nuova: il sentiero che sale al bric, all'alba
+- La mappa della Liguria si prepara da sola: prima, andando avanti senza toccare il pulsante, risultava mancante
 - Campo di ricerca uniforme al resto dell'app
 
 ## 1.0.0

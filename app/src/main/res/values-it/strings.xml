@@ -14,7 +14,6 @@
     <string name="undo">Annulla l\'ultimo pezzo</string>
     <string name="retry">Riprova</string>
     <string name="go_on">Continua</string>
-    <string name="later">Più tardi</string>
     <string name="finish">Fatto</string>
     <string name="begin">Cominciamo</string>
     <string name="open_settings">Apri le impostazioni</string>
@@ -278,4 +277,5 @@
     <string name="area_else">Vai altrove? Scegli un\'area qualsiasi del mondo: i sentieri arrivano da OpenStreetMap.</string>
     <string name="area_pick">Scegli un\'area sulla mappa</string>
     <string name="map_own">Usa %1$s (già nell\'app)</string>
+    <string name="map_prep">Preparo la mappa… %1$d%%</string>
 </resources>

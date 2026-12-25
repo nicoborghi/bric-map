@@ -71,4 +71,12 @@ class DownloadTest {
         MapStore.BASE += "/manca"; val l = MapStore.cachedCatalog(); assertEquals(setOf("emilia-romagna", "villach"), l.map { it.id }.toSet()); assertTrue(runCatching { MapStore.catalog() }.isFailure)
         MapStore.install(l.first { it.id == "villach" }, false); attendi(); assertEquals(G.ctx.getString(R.string.map_unavail), MapStore.progress.value!!.error)
     }
+
+    /** Con la Liguria dentro l'app (-PbundleMap): chi non ha scelto niente la riceve, chi l'ha eliminata no. */
+    @Test fun `mappa inclusa installata da sola`() {
+        org.junit.Assume.assumeTrue(MapStore.bundled() != null)
+        MapStore.ensureOwn(); assertNull("prima del benvenuto", MapStore.progress.value)
+        G.onboarded = true; MapStore.ensureOwn(); assertNotNull(MapStore.progress.value); attendi(); assertNull(MapStore.progress.value?.error); assertEquals("liguria", MapStore.current.value!!.pack.id)
+        MapStore.delete(MapStore.current.value!!.pack); MapStore.ensureOwn(); assertNull(MapStore.progress.value); assertTrue(MapStore.packs.value.isEmpty())
+    }
 }

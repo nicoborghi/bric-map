@@ -136,5 +136,5 @@ object Backup {
         } finally { d.endTransaction() }
         return n
     }
-    private val LOCAL = setOf("onboarded", "lastUpdateCheck")
+    private val LOCAL = setOf("onboarded", "lastUpdateCheck", "noOwn")
 }

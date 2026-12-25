@@ -264,13 +264,14 @@ fun MapsContent(packs: List<Pack>, cat: List<Pack>, pr: Progress?, half: Set<Str
     }
 }
 
+/** Cosa dire quando non c'è nessuna mappa: si sta preparando, qualcosa è andato storto, o manca davvero. */
+@Composable
+fun missingMap(): String? { val packs by MapStore.packs.collectAsState(); val p by MapStore.progress.collectAsState()
+    return if (packs.isNotEmpty()) null else p?.let { it.error ?: it.step ?: t(R.string.map_prep, (100 * it.done / it.total.coerceAtLeast(1)).toInt()) } ?: t(R.string.no_map) }
+
 /** Benvenuto: si sceglie la prima zona; all'inizio è proposta la Liguria. */
 @Composable
-fun FirstMap() { val packs by MapStore.packs.collectAsState(); val pr by MapStore.progress.collectAsState(); val (cat, _) = rememberCatalog(0); var id by remember { mutableStateOf("liguria") }
-    FirstMapContent(packs, cat.sortedBy { it.name }, pr, id, { id = it }, ::getMap) { MapStore.cancel() } }
-
-@Composable
-fun FirstMapContent(packs: List<Pack>, cat: List<Pack>, p: Progress?, id: String, onPick: (String) -> Unit, onGet: (Pack) -> Unit, onPause: () -> Unit) { var open by remember { mutableStateOf(false) }
+fun FirstMapContent(packs: List<Pack>, cat: List<Pack>, p: Progress?, id: String, onPick: (String) -> Unit, onPause: () -> Unit) { var open by remember { mutableStateOf(false) }
     if (p != null && p.error == null) { Text((cat.firstOrNull { it.id == p.id }?.let { it.name + "  ·  " } ?: "") + t(R.string.map_loading, p.done / 1_000_000, p.total / 1_000_000), style = MaterialTheme.typography.bodyLarge); LinearProgressIndicator({ if (p.total > 0) p.done.toFloat() / p.total else 0f }, Modifier.fillMaxWidth().padding(vertical = 14.dp).height(8.dp)); SoftButton(t(R.string.pause_dl), Modifier.fillMaxWidth(), onClick = onPause); return }
     if (packs.isNotEmpty()) { Notice(t(R.string.map_active, packs[0].name, packs[0].version), icon = Ic.Check); return }
     val x = cat.firstOrNull { it.id == id } ?: cat.firstOrNull() ?: run { Text(t(R.string.map_listing)); return }
@@ -278,7 +279,6 @@ fun FirstMapContent(packs: List<Pack>, cat: List<Pack>, p: Progress?, id: String
     Surface({ open = true }, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) { Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(t(R.string.map_zone), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(x.name, style = MaterialTheme.typography.titleMedium) }
         Text(t(R.string.map_change), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) } }
-    Spacer(Modifier.height(12.dp)); val own = remember { MapStore.bundled()?.id } == x.id; BigButton(if (own) t(R.string.map_own, x.name) else t(R.string.map_get, x.name, x.size / 1_000_000), Modifier.fillMaxWidth(), if (own) Ic.Check else Ic.Download) { onGet(x) }
     if (open) AlertDialog({ open = false }, { TextButton({ open = false }) { Text(t(R.string.cancel)) } }, title = { Text(t(R.string.map_pick)) }, text = { ZoneList(cat, x.id) { onPick(it); open = false } }) }
 
 @Composable
@@ -299,10 +299,16 @@ fun BatteryHelp(a: MainActivity) { var ok by remember { mutableStateOf(batteryOk
     SoftButton(t(R.string.open_settings), Modifier.fillMaxWidth()) { val hw = Intent().setComponent(ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"))
         if (Build.MANUFACTURER.lowercase() !in listOf("huawei", "honor") || runCatching { a.startActivity(hw) }.isFailure) a.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))) } }
 
+/** Il pulsante del secondo passo installa la zona proposta: andando avanti si ha sempre una mappa. */
 @Composable
-fun Onboarding(a: MainActivity, onDone: () -> Unit) { var step by remember { mutableStateOf(0) }; val map by MapStore.current.collectAsState(); val pr by MapStore.progress.collectAsState()
-    OnboardingFrame(step, t(listOf(R.string.ob1_title, R.string.ob2_title, R.string.ob3_title)[step]), t(if (step == 0) R.string.begin else if (step == 1 && map == null && pr == null) R.string.later else if (step == 2) R.string.finish else R.string.go_on), { if (step < 2) step++ else onDone() }) {
-        when (step) { 0 -> Text(t(R.string.ob1_text), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.W400)); 1 -> { Text(t(R.string.ob2_text), style = MaterialTheme.typography.bodyLarge); Spacer(Modifier.height(18.dp)); FirstMap() }; else -> BatteryHelp(a) } } }
+fun Onboarding(a: MainActivity, onDone: () -> Unit) { var step by remember { mutableStateOf(0) }; val packs by MapStore.packs.collectAsState(); val pr by MapStore.progress.collectAsState()
+    val cat = rememberCatalog(0).first.sortedBy { it.name }; var id by remember { mutableStateOf("liguria") }; val own = remember { MapStore.bundled()?.id }
+    val get = if (step == 1 && packs.isEmpty() && (pr == null || pr?.error != null)) cat.firstOrNull { it.id == id } ?: cat.firstOrNull() else null
+    OnboardingFrame(step, t(listOf(R.string.ob1_title, R.string.ob2_title, R.string.ob3_title)[step]), if (get != null) zoneButton(get, own) else t(listOf(R.string.begin, R.string.go_on, R.string.finish)[step]), { get?.let(::getMap); if (step < 2) step++ else onDone() }) {
+        when (step) { 0 -> Text(t(R.string.ob1_text), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.W400)); 1 -> { Text(t(R.string.ob2_text), style = MaterialTheme.typography.bodyLarge); Spacer(Modifier.height(18.dp)); FirstMapContent(packs, cat, pr, id, { id = it }) { MapStore.cancel() } }; else -> BatteryHelp(a) } } }
+
+@Composable
+fun zoneButton(p: Pack, own: String?) = if (p.id == own) t(R.string.map_own, p.name) else t(R.string.map_get, p.name, p.size / 1_000_000)
 
 @Composable
 fun OnboardingFrame(step: Int, title: String, button: String, onNext: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize()) {

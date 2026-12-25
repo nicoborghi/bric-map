@@ -48,7 +48,7 @@ class ScreenshotTest {
         val x = t + if (gps) 0 else 900_000; return WalkUi(HikeControl.read { it.state(x) }!!, route, HikeControl.read { it.stats(x) }!!) }
     @Composable private fun Walk(u: WalkUi, pick: Double? = null, passes: List<Double> = emptyList(), variant: Route? = null, hand: Boolean = false) = WalkContent(u, pick, passes, variant != null, hand, variant, u.st.s ?: 0.0, { MapPane(MapCtl(), it) }, true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
-    @Test fun home() = shot("1-home") { HomeContent(listOf(SavedRoute(1, "Anello del Monte di Portofino", t0, 11200.0, 640.0, 640.0, 1.0), SavedRoute(2, "Punta Martin da Acquasanta", t0, 9800.0, 870.0, 870.0, .97)), false, true, {}, {}, {}, {}, {}, {}, null) {} }
+    @Test fun home() = shot("1-home") { HomeContent(listOf(SavedRoute(1, "Anello del Monte di Portofino", t0, 11200.0, 640.0, 640.0, 1.0), SavedRoute(2, "Punta Martin da Acquasanta", t0, 9800.0, 870.0, 870.0, .97)), false, null, {}, {}, {}, {}, {}, {}, null) {} }
     @Test fun percorso() = shot("2-percorso") { RouteContent(route.name, route, Profile.defaults()[0], 0, {}, false, false, 1, { MapPane(MapCtl(), it) }, {}, {}, {}, {}, {}, {}, {}, {}, {}, { BigButton(t(R.string.start), Modifier.fillMaxWidth(), Ic.Walk) {} }, now = t0 + 4 * 3_600_000) }
     @Test fun cammino() { val u = walkUi(.35); shot("3-cammino") { Walk(u) } }
     @Test fun `cammino scuro`() { val u = walkUi(.35); shot("4-cammino-scuro", true) { Walk(u) } }
@@ -61,7 +61,7 @@ class ScreenshotTest {
     @Test fun `dove sono`() = shot("a-dove-sono") { WhereContent(Fix(t0, 44.33645, 9.15863, 221.0, 6.0), 221.0, t0 + 14_000, true, { MapPane(MapCtl(), it) }, {}, {}, {}, {}, {}) }
     private fun pack(id: String, n: String, mb: Long, v: String = "2026.12") = Pack(1, id, n, v, listOf(7.0, 43.0, 10.0, 45.0), listOf(PackFile(id, mb * 1_000_000, "")), "")
     @Composable private fun Mappe() { val l = pack("liguria", "Liguria e confini", 251); val p = pack("piemonte", "Piemonte", 402); MapsContent(listOf(l), listOf(l, pack("emilia-romagna", "Emilia-Romagna", 310), p, pack("toscana", "Toscana", 355), pack("valle-d-aosta", "Valle d'Aosta", 60)), Progress(120_000_000, 402_000_000, id = "piemonte"), setOf("toscana"), "liguria", false, 41_000_000_000, { MapPane(MapCtl(), it) }, {}, {}, {}, {}, {}, {}, {}) }
-    @Composable private fun Esplora(pieces: List<Piece>, m: Composed, sel: Int? = null, draw: Boolean = false, hand: Boolean = false, area: (@Composable () -> Unit)? = null) = ExploreContent(pieces, m, sel, draw, hand, "", emptyList(), null, pieces.isEmpty(), false, { MapPane(MapCtl(), it) }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, area) { BigButton(t(R.string.start_free), Modifier.fillMaxWidth(), Ic.Walk) {} }
+    @Composable private fun Esplora(pieces: List<Piece>, m: Composed, sel: Int? = null, draw: Boolean = false, hand: Boolean = false, area: (@Composable () -> Unit)? = null) = ExploreContent(pieces, m, sel, draw, hand, "", emptyList(), null, pieces.isEmpty(), null, { MapPane(MapCtl(), it) }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, area) { BigButton(t(R.string.start_free), Modifier.fillMaxWidth(), Ic.Walk) {} }
     @Test fun mappe() = shot("f-mappe") { Mappe() }
     @Test fun `esplora vuota`() = shot("g-esplora") { Esplora(emptyList(), Composed(null, emptyList(), 1.0)) }
     @Test fun tappe() = shot("h-tappe") { Esplora(List(3) { Piece.Stop(route.at(route.length * it / 2)) }, Composed(route.cut(0.0, route.length * .7), listOf(0.0, 1.0, 2.0), 1.0)) }
@@ -76,14 +76,14 @@ class ScreenshotTest {
     @Test fun `area da scegliere`() = shot("p-area") { Esplora(emptyList(), Composed(null, emptyList(), 1.0)) { AreaPanel(null, true, {}, {}) {} } }
     @Test fun `esplora scuro`() = shot("p-esplora-scuro", true) { Esplora(emptyList(), Composed(null, emptyList(), 1.0)) }
     @Test fun `area in preparazione`() = shot("p-area-2") { Esplora(emptyList(), Composed(null, emptyList(), 1.0)) { AreaPanel(Progress(45, 100, step = t(R.string.area_ask)), true, {}, {}) {} } }
-    @Test fun `scelta della zona`() = shot("n-scelta-zona") { OnboardingFrame(1, t(R.string.ob2_title), t(R.string.later), {}) { Text(t(R.string.ob2_text), style = MaterialTheme.typography.bodyLarge); Spacer(Modifier.height(18.dp)); FirstMapContent(emptyList(), zone(), null, "liguria", {}, {}, {}) } }
+    @Test fun `scelta della zona`() = shot("n-scelta-zona") { OnboardingFrame(1, t(R.string.ob2_title), zoneButton(zone().first { it.id == "liguria" }, "liguria"), {}) { Text(t(R.string.ob2_text), style = MaterialTheme.typography.bodyLarge); Spacer(Modifier.height(18.dp)); FirstMapContent(emptyList(), zone(), null, "liguria", {}, {}) } }
     @Test fun `elenco delle zone`() = shot("o-elenco-zone") { Box(Modifier.padding(24.dp)) { ZoneList(zone(), "liguria") {} } }
     @Test fun matita() = shot("p-matita") { Esplora(emptyList(), Composed(null, emptyList(), 1.0), draw = true) }
     @Test fun mano() = shot("q-mano") { Esplora(emptyList(), Composed(null, emptyList(), 1.0), draw = true, hand = true) }
     @Test fun benvenuto() = shot("b-benvenuto") { OnboardingFrame(0, "Bric", t(R.string.begin), {}) { Text(t(R.string.ob1_text), style = MaterialTheme.typography.titleLarge) } }
     @Test fun dedica() = shot("c-dedica") { DedicaScreen(Dedication("Titolo di prova", "Qui comparirà il testo della dedica.\n\nSu più righe.", "Firma")) {} }
     @Test fun segnavia() = shot("d-segnavia") { Column(Modifier.padding(30.dp)) { for (l in listOf("red:white::⸫:red", "red:white:red_triangle", "red:white:red_triangle_line", "red:white:red_dot", "red:white::●●:red", "red:white:red_x", "red:white:red_cross", "red:white:red_diamond_line", "red:white::■■:red", "red:white::=:red", "red:white::❚❚:red", "red:red:white_stripe:AV:black", "blue:green:blue_lower:SL:white", "blue:blue:shell_modern", "red:green:yellow_dot", "red:white:red_lower").chunked(4)) Row { for (x in l) Box(Modifier.padding(10.dp)) { SignIcon(x, 64) } }; Row { for (p in PoiType.entries) Box(Modifier.padding(4.dp)) { PoiIcon(p, 40) } } } }
-    @Test fun impostazioni() = shot("e-tema-scuro-home", true) { HomeContent(emptyList(), true, false, {}, {}, {}, {}, {}, {}, "1.1.0") {} }
+    @Test fun impostazioni() = shot("e-tema-scuro-home", true) { HomeContent(emptyList(), true, t(R.string.map_prep, 40), {}, {}, {}, {}, {}, {}, "1.1.0") {} }
 
     // ── Schermate del README, con la mappa disegnata a parte da tools/readme_shots.py ──
     private val readme = System.getenv("BRIC_README")?.let(::File)

@@ -124,7 +124,11 @@ object MapStore {
     fun discard(id: String) { File(root(), ".$id").deleteRecursively(); if (progress.value?.id == id) progress.value = null }
     fun freeSpace() = root().usableSpace
 
+    /** Chi ha finito il benvenuto senza nessuna mappa riceve quella dentro l'app, a meno che l'abbia eliminata lui. */
+    fun ensureOwn() { if (G.onboarded && packs.value.isEmpty() && job?.isActive != true && G.db.get("noOwn") == null) bundled()?.let { install(it, true) } }
+
     fun delete(p: Pack) {
+        G.db.put("noOwn", "1")
         val was = current.value?.pack?.id == p.id
         packs.value = packs.value.filter { it.id != p.id }
         synchronized(this) { open.keys.removeAll { it.startsWith(p.id + "/") } }

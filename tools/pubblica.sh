@@ -9,7 +9,7 @@ V=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
 [ -z "$(git status --porcelain)" ] || { echo "Ci sono modifiche non salvate in un commit"; exit 1; }
 git fetch -q origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "Prima: git push"; exit 1; }
-./gradlew :core:test :app:testDebugUnitTest :app:lintDebug
+./gradlew :core:test :app:testDebugUnitTest :app:lintDebug -PbundleMap="$BRIC_DATA/out/liguria"
 ./gradlew :app:assembleRelease -PbundleMap="$BRIC_DATA/out/liguria"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cp app/build/outputs/apk/release/app-release.apk "$T/bric.apk"

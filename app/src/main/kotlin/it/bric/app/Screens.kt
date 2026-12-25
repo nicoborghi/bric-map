@@ -45,12 +45,12 @@ fun HomeScreen(a: MainActivity) {
     var rel by remember { mutableStateOf<Release?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(a::open) }
     LaunchedEffect(Unit) { rel = withContext(Dispatchers.IO) { runCatching { Updater.check(false) }.getOrNull() } }
-    HomeContent(routes, active != null, map != null, { a.nav.go(Screen.Walk) }, { a.nav.go(Screen.Explore) }, { pick.launch(arrayOf("*/*")) }, { a.nav.go(Screen.Maps) }, a.nav::go,
+    HomeContent(routes, active != null, missingMap(), { a.nav.go(Screen.Walk) }, { a.nav.go(Screen.Explore) }, { pick.launch(arrayOf("*/*")) }, { a.nav.go(Screen.Maps) }, a.nav::go,
         { r -> G.db.route(r.id)?.let { a.nav.go(Screen.RouteView(Draft(it, null, null, r.matched, r.id))) } }, rel?.version) { a.nav.go(Screen.Settings) }
 }
 
 @Composable
-fun HomeContent(routes: List<SavedRoute>, active: Boolean, hasMap: Boolean, onResume: () -> Unit, onExplore: () -> Unit, onImport: () -> Unit, onMaps: () -> Unit, go: (Screen) -> Unit, onRoute: (SavedRoute) -> Unit, update: String?, onUpdate: () -> Unit) {
+fun HomeContent(routes: List<SavedRoute>, active: Boolean, note: String?, onResume: () -> Unit, onExplore: () -> Unit, onImport: () -> Unit, onMaps: () -> Unit, go: (Screen) -> Unit, onRoute: (SavedRoute) -> Unit, update: String?, onUpdate: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         TopBar(t(R.string.app_name), null) {
@@ -61,7 +61,7 @@ fun HomeContent(routes: List<SavedRoute>, active: Boolean, hasMap: Boolean, onRe
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(20.dp)) {
             if (active) item { BigButton(t(R.string.resume), Modifier.fillMaxWidth().padding(bottom = 16.dp), Ic.Walk, danger = true, onClick = onResume) }
-            if (!hasMap) item { Notice(t(R.string.no_map), Modifier.clickable(onClick = onMaps).padding(bottom = 16.dp), strong = true) }
+            if (note != null) item { Notice(note, Modifier.clickable(onClick = onMaps).padding(bottom = 16.dp), strong = true) }
             if (update != null) item { Notice(t(R.string.update_ready, update), Modifier.clickable(onClick = onUpdate).padding(bottom = 16.dp), Ic.Check) }
             item {
                 Text(t(R.string.home_title), style = MaterialTheme.typography.headlineLarge)
@@ -117,7 +117,7 @@ fun ExploreScreen(a: MainActivity) {
         ctl.onTap = tap@{ la, lo -> if (draw || area) return@tap; found = null; ctl.pick(null); val (p, s) = tapSketch(a.sketch, made, sel, Pt(la, lo), ctl.metersPerPx() * px); a.sketch = p; sel = s }
         onDispose { ctl.onIdle = null; ctl.onTap = null }
     }
-    ExploreContent(a.sketch, made, sel, draw, hand, q, hits, found, bare, packs.isEmpty(),
+    ExploreContent(a.sketch, made, sel, draw, hand, q, hits, found, bare, missingMap(),
         map = { Box(it) { MapPane(ctl, Modifier.fillMaxSize()); if (draw && !hand) PencilLayer(ctl) { p, tol -> put(a.sketch + Piece.Stroke(p, tol)) } } },
         onBack = { a.nav.back() }, onQuery = { q = it }, onHit = { p -> ctl.center(p.lat, p.lon, 14.5); ctl.pick(Pt(p.lat, p.lon)); found = p; q = ""; hits = emptyList() },
         onAddFound = { found?.let { put(a.sketch + Piece.Stop(Pt(it.lat, it.lon), it.name)) }; found = null; ctl.pick(null) },
@@ -153,7 +153,7 @@ fun tapSketch(pieces: List<Piece>, m: Composed, sel: Int?, p: Pt, mpp: Double): 
 }
 
 @Composable
-fun ExploreContent(pieces: List<Piece>, m: Composed, sel: Int?, draw: Boolean, hand: Boolean, q: String, hits: List<Poi>, found: Poi?, bare: Boolean, noMap: Boolean, map: @Composable (Modifier) -> Unit, onBack: () -> Unit, onQuery: (String) -> Unit, onHit: (Poi) -> Unit, onAddFound: () -> Unit,
+fun ExploreContent(pieces: List<Piece>, m: Composed, sel: Int?, draw: Boolean, hand: Boolean, q: String, hits: List<Poi>, found: Poi?, bare: Boolean, note: String?, map: @Composable (Modifier) -> Unit, onBack: () -> Unit, onQuery: (String) -> Unit, onHit: (Poi) -> Unit, onAddFound: () -> Unit,
                    onUndo: () -> Unit, onClear: () -> Unit, onDraw: () -> Unit, onHand: () -> Unit, onPosition: () -> Unit, onFromHere: (() -> Unit)?, onLoop: () -> Unit, onDelete: () -> Unit, onMaps: () -> Unit, onUse: () -> Unit, area: (@Composable () -> Unit)? = null, start: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
     map(Modifier.fillMaxSize())
     Column(Modifier.statusBarsPadding().padding(12.dp)) {
@@ -165,7 +165,7 @@ fun ExploreContent(pieces: List<Piece>, m: Composed, sel: Int?, draw: Boolean, h
         }
         if (hits.isNotEmpty()) Surface(Modifier.padding(top = 6.dp), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp) { LazyColumn(Modifier.heightIn(max = 300.dp)) { items(hits) { p ->
             Row(Modifier.fillMaxWidth().clickable { onHit(p) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { if (p.type != PoiType.PLACE) { PoiIcon(p.type); Spacer(Modifier.width(10.dp)) }; Text(p.name) } } } }
-        if (area == null && (noMap || bare)) Notice(t(if (noMap) R.string.no_map else R.string.bare_zone), Modifier.padding(top = 8.dp).clickable(onClick = onMaps), Ic.Download, true)
+        if (area == null && (note != null || bare)) Notice(note ?: t(R.string.bare_zone), Modifier.padding(top = 8.dp).clickable(onClick = onMaps), Ic.Download, true)
     }
     Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

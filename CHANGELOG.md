@@ -2,6 +2,7 @@
 
 ## 1.0.1
 - Icona nuova: il sentiero che sale al bric, all'alba
+- Campo di ricerca uniforme al resto dell'app
 
 ## 1.0.0
 Prima versione di Bric.

@@ -12,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -158,9 +159,11 @@ fun ExploreContent(pieces: List<Piece>, m: Composed, sel: Int?, draw: Boolean, h
     Column(Modifier.statusBarsPadding().padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundButton(Ic.Back, t(R.string.back), onClick = onBack); Spacer(Modifier.width(8.dp))
-            Surface(Modifier.weight(1f), shape = MaterialTheme.shapes.medium, shadowElevation = 3.dp) { TextField(q, onQuery, placeholder = { Text(t(R.string.search), maxLines = 1) }, leadingIcon = { Icon(Ic.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+            Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp) { val no = androidx.compose.ui.graphics.Color.Transparent
+                TextField(q, onQuery, placeholder = { Text(t(R.string.search), maxLines = 1) }, leadingIcon = { Icon(Ic.Search, null) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    colors = TextFieldDefaults.colors(focusedContainerColor = no, unfocusedContainerColor = no, focusedIndicatorColor = no, unfocusedIndicatorColor = no, focusedLeadingIconColor = MaterialTheme.colorScheme.primary, unfocusedLeadingIconColor = MaterialTheme.colorScheme.primary)) }
         }
-        if (hits.isNotEmpty()) Surface(Modifier.padding(top = 6.dp), shape = MaterialTheme.shapes.medium, shadowElevation = 3.dp) { LazyColumn(Modifier.heightIn(max = 300.dp)) { items(hits) { p ->
+        if (hits.isNotEmpty()) Surface(Modifier.padding(top = 6.dp), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 3.dp) { LazyColumn(Modifier.heightIn(max = 300.dp)) { items(hits) { p ->
             Row(Modifier.fillMaxWidth().clickable { onHit(p) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { if (p.type != PoiType.PLACE) { PoiIcon(p.type); Spacer(Modifier.width(10.dp)) }; Text(p.name) } } } }
         if (area == null && (noMap || bare)) Notice(t(if (noMap) R.string.no_map else R.string.bare_zone), Modifier.padding(top = 8.dp).clickable(onClick = onMaps), Ic.Download, true)
     }

@@ -61,6 +61,13 @@
     <string name="keep_original">Use original track</string>
     <string name="no_elevation">Elevation is missing: times and climbs are not reliable.</string>
     <string name="reverse">Walk it in reverse</string>
+    <string name="turn">Reverse direction</string>
+    <string name="direction_hint">The arrows show the direction. Drag along the profile to follow the route on the map.</string>
+    <string name="point_info">At %1$s · elevation %2$s · after %3$s</string>
+    <string name="end_start_title">You are at the end of the route</string>
+    <string name="end_start_text">You are where the route finishes. Walk it in reverse?</string>
+    <string name="nav">Navigator view</string>
+    <string name="away">%1$s from the route</string>
     <string name="repeat">Repetitions: %1$d</string>
     <string name="disclaimer">The map shows the trails known to OpenStreetMap, not their condition today. Landslides, closures and damaged sections may not appear.</string>
     <string name="start">Start</string>

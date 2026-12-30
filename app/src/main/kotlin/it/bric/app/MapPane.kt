@@ -59,10 +59,10 @@ class MapCtl {
     fun route(r: Route?, s: Double = 0.0, forward: Boolean = true) {
         if (r == null) { listOf("todo", "done", "unmatched", "ends").forEach { set(it, EMPTY) }; return }
         val a = if (forward) s else r.length; val b = if (forward) r.length else s
-        set("todo", lines(listOf(if (forward) r.slice(a.coerceIn(0.0, r.length), b) else r.slice(0.0, s))))
+        set("todo", lines(listOf(if (forward) r.slice(a.coerceIn(0.0, r.length), b) else r.slice(s, 0.0))))
         set("done", lines(listOf(if (forward) (if (s > 5) r.slice(0.0, s) else emptyList()) else r.slice(s, r.length))))
         set("unmatched", lines(r.unmatched.map { r.slice(it.from, it.to) }))
-        set("ends", coll(listOf(point(r.at(r.length), "\"k\":\"end\""), point(r.at(0.0), "\"k\":\"start\""))))
+        set("ends", coll(listOf(point(r.at(if (forward) r.length else 0.0), "\"k\":\"end\""), point(r.at(if (forward) 0.0 else r.length), "\"k\":\"start\""))))
     }
     fun track(p: List<TrackPt>) {
         val m = ArrayList<List<Pt>>(); val e = ArrayList<List<Pt>>()
@@ -72,6 +72,8 @@ class MapCtl {
     }
     fun draft(p: List<Pt>) = set("draft", lines(listOf(p)))
     fun pos(p: Pt?, estimated: Boolean) = set("pos", if (p == null) EMPTY else coll(listOf(point(p, "\"est\":$estimated"))))
+    /** Dove si è davvero, con la direzione se nota. */
+    fun me(p: Pt?, heading: Float?, old: Boolean) = set("me", if (p == null) EMPTY else coll(listOf(point(p, "\"i\":\"${if (old) "me-old" else if (heading != null) "me-dir" else "me"}\",\"r\":${heading ?: 0f}"))))
     /** Tappe numerate; [sel] è quella scelta. */
     fun stops(p: List<Pt>, sel: Int?) = set("stops", coll(p.mapIndexed { i, x -> point(x, "\"n\":\"${i + 1}\",\"sel\":${i == sel}") }))
     /** Contorni delle zone: "on" sul telefono, "off" da scaricare, "sel" scelta. */
@@ -87,6 +89,12 @@ class MapCtl {
     }
     fun center(lat: Double, lon: Double, zoom: Double? = null) { val m = map; if (m == null) { pendingCenter = Triple(lat, lon, zoom ?: 14.0); return }
         m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom ?: m.cameraPosition.zoom).build())) }
+    /** Vista da navigatore: vicina, inclinata, con la direzione di marcia in alto e più strada davanti. */
+    fun navigate(p: Pt, bearing: Float, height: Int) { val m = map ?: return
+        m.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(p.lat, p.lon)).zoom(17.0).tilt(40.0).bearing(bearing.toDouble()).padding(0.0, height * .35, 0.0, 0.0).build()), 450) }
+    /** Di nuovo dall'alto, col nord in su. */
+    fun northUp(p: Pt?) { val m = map ?: return; val t = p?.let { LatLng(it.lat, it.lon) } ?: m.cameraPosition.target
+        m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(t).zoom(15.0).tilt(0.0).bearing(0.0).padding(0.0, 0.0, 0.0, 0.0).build())) }
     /** Sposta e ingrandisce tenendo sotto le dita lo stesso punto: [from] e [to] sono il centro delle dita prima e dopo. */
     fun drag(from: Offset, to: Offset, scale: Float) {
         val m = map ?: return; val t = m.cameraPosition.target ?: return; val c = m.projection.toScreenLocation(t); val z = m.cameraPosition.zoom
@@ -116,7 +124,7 @@ class MapCtl {
             val l = LineLayer(id, source).withProperties(PropertyFactory.lineColor(color), PropertyFactory.lineWidth(w), PropertyFactory.lineCap("round"), PropertyFactory.lineJoin("round"), *p)
             if (under != null) s.addLayerBelow(l, under) else s.addLayer(l)
         }
-        listOf("todo", "done", "unmatched", "track", "trackest", "draft", "ends", "pos", "pick", "stops", "regions").forEach(::src)
+        listOf("todo", "done", "unmatched", "track", "trackest", "draft", "ends", "pos", "pick", "stops", "regions", "me").forEach(::src)
         fun byKind(on: String, sel: String, off: String) = Expression.match(Expression.get("k"), Expression.literal("on"), Expression.color(android.graphics.Color.parseColor(on)), Expression.literal("sel"), Expression.color(android.graphics.Color.parseColor(sel)), Expression.color(android.graphics.Color.parseColor(off)))
         s.addLayer(FillLayer("regions-f", "regions").withProperties(PropertyFactory.fillColor(byKind(teal, brick, if (dark) "#9FB0AE" else "#5C7071")), PropertyFactory.fillOpacity(.22f)))
         s.addLayer(LineLayer("regions-l", "regions").withProperties(PropertyFactory.lineColor(byKind(teal, brick, if (dark) "#9FB0AE" else "#5C7071")), PropertyFactory.lineWidth(1.6f)))
@@ -125,6 +133,9 @@ class MapCtl {
         ln("un-c", "unmatched", stone, 9f); ln("un-l", "unmatched", brick, 5f, PropertyFactory.lineCap("butt"), PropertyFactory.lineDasharray(arrayOf(1.6f, 1f)))
         ln("track-l", "track", if (dark) "#F2B84B" else "#C98A1B", 4f); ln("trackest-l", "trackest", if (dark) "#F2B84B" else "#C98A1B", 3.5f, PropertyFactory.lineCap("butt"), PropertyFactory.lineDasharray(arrayOf(1f, 1.2f)))
         ln("draft-c", "draft", stone, 9f); ln("draft-l", "draft", brick, 5.5f)
+        // frecce nel verso di marcia
+        s.addImage("verso", arrow(teal, stone))
+        s.addLayer(SymbolLayer("todo-a", "todo").withProperties(PropertyFactory.symbolPlacement("line"), PropertyFactory.symbolSpacing(80f), PropertyFactory.iconImage("verso"), PropertyFactory.iconAllowOverlap(true), PropertyFactory.iconIgnorePlacement(true)))
         s.addLayer(CircleLayer("ends-l", "ends").withProperties(PropertyFactory.circleRadius(6.5f), PropertyFactory.circleColor(Expression.match(Expression.get("k"), Expression.literal("start"), Expression.color(android.graphics.Color.parseColor(teal)), Expression.color(android.graphics.Color.parseColor(brick)))), PropertyFactory.circleStrokeColor("#FFFFFF"), PropertyFactory.circleStrokeWidth(2.5f)))
         val est = Expression.toBool(Expression.get("est"))
         s.addLayer(CircleLayer("pos-l", "pos").withProperties(PropertyFactory.circleRadius(9f), PropertyFactory.circleColor(Expression.switchCase(est, Expression.color(android.graphics.Color.WHITE), Expression.color(android.graphics.Color.parseColor("#0F8C8F")))),
@@ -132,7 +143,28 @@ class MapCtl {
         s.addLayer(CircleLayer("pick-l", "pick").withProperties(PropertyFactory.circleRadius(11f), PropertyFactory.circleColor(brick), PropertyFactory.circleStrokeColor("#FFFFFF"), PropertyFactory.circleStrokeWidth(3.5f)))
         s.addLayer(CircleLayer("stops-l", "stops").withProperties(PropertyFactory.circleRadius(13f), PropertyFactory.circleColor(Expression.switchCase(Expression.toBool(Expression.get("sel")), Expression.color(android.graphics.Color.parseColor("#B8492A")), Expression.color(android.graphics.Color.parseColor("#0F6466")))), PropertyFactory.circleStrokeColor("#FFFFFF"), PropertyFactory.circleStrokeWidth(2.5f)))
         s.addLayer(SymbolLayer("stops-n", "stops").withProperties(PropertyFactory.textField(Expression.get("n")), PropertyFactory.textFont(arrayOf("NotoSansMedium")), PropertyFactory.textSize(13f), PropertyFactory.textColor("#FFFFFF"), PropertyFactory.textAllowOverlap(true), PropertyFactory.textIgnorePlacement(true)))
+        s.addImage("me", spot(Kind.STILL)); s.addImage("me-dir", spot(Kind.HEADING)); s.addImage("me-old", spot(Kind.OLD))
+        s.addLayer(SymbolLayer("me-l", "me").withProperties(PropertyFactory.iconImage(Expression.get("i")), PropertyFactory.iconRotate(Expression.get("r")), PropertyFactory.iconRotationAlignment("map"), PropertyFactory.iconAllowOverlap(true), PropertyFactory.iconIgnorePlacement(true)))
         pendingFit?.let { pendingFit = null; fit(it.first, it.second) }
+    }
+    private enum class Kind { STILL, HEADING, OLD }
+    /** Pallino blu della posizione vera; con la direzione ha una punta verso l'alto. */
+    private fun spot(kind: Kind): android.graphics.Bitmap {
+        val n = 52 * G.ctx.resources.displayMetrics.density; val b = android.graphics.Bitmap.createBitmap(n.toInt(), n.toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b); val k = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); val h = n / 2; val fill = android.graphics.Color.parseColor(if (kind == Kind.OLD) "#8A9499" else "#1A73E8")
+        val tip = android.graphics.Path().apply { moveTo(h, n * .03f); lineTo(h + n * .17f, n * .34f); lineTo(h - n * .17f, n * .34f); close() }
+        fun paint(color: Int, grow: Float) { k.color = color; if (kind == Kind.HEADING) { k.style = android.graphics.Paint.Style.FILL_AND_STROKE; k.strokeJoin = android.graphics.Paint.Join.ROUND; k.strokeWidth = grow * 2; c.drawPath(tip, k) }; k.style = android.graphics.Paint.Style.FILL; c.drawCircle(h, h, n * .19f + grow, k) }
+        paint(android.graphics.Color.WHITE, n * .05f); paint(fill, 0f)
+        return b
+    }
+    /** Punta verso destra: la mappa la ruota lungo la linea. */
+    private fun arrow(fill: String, edge: String): android.graphics.Bitmap {
+        val n = 18 * G.ctx.resources.displayMetrics.density; val b = android.graphics.Bitmap.createBitmap(n.toInt(), n.toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        val p = android.graphics.Path().apply { moveTo(n * .2f, n * .14f); lineTo(n * .88f, n * .5f); lineTo(n * .2f, n * .86f); lineTo(n * .38f, n * .5f); close() }
+        val k = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); val c = android.graphics.Canvas(b)
+        k.color = android.graphics.Color.parseColor(edge); k.style = android.graphics.Paint.Style.STROKE; k.strokeWidth = n * .16f; k.strokeJoin = android.graphics.Paint.Join.ROUND; c.drawPath(p, k)
+        k.color = android.graphics.Color.parseColor(fill); k.style = android.graphics.Paint.Style.FILL; c.drawPath(p, k)
+        return b
     }
     fun detach() { map = null; style = null }
     companion object { const val EMPTY = "{\"type\":\"FeatureCollection\",\"features\":[]}" }

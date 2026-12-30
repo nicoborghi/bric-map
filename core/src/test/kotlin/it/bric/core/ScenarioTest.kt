@@ -69,8 +69,56 @@ class ScenarioTest {
             val s = Sim(m, engine(m), seed = k).run(m.length * 0.9); assertTrue(s.maxErr < 250)
             val e = engine(r); val v = Sim(r, e, truth = r.reversed(), seed = k).run(r.length * 0.4)
             assertFalse(e.state(v.t).forward, "seme $k: verso non riconosciuto")
-            assertEquals(r.length - v.s, e.positionAt(v.t), 200.0)
+            assertEquals(r.length - v.s, e.positionAt(v.t), 200.0); assertEquals(v.s, e.stats(v.t).distance, 250.0, "seme $k: strada mai fatta")
         }
+    }
+
+    @Test fun `verso invertito in cammino`() {
+        for ((nome, r) in listOf("anello" to Shapes.loop(), "linea" to Shapes.route("linea", Shapes.line()))) for (k in seeds) for (at in listOf(0.0, 100.0, 1500.0)) {
+            val e = engine(r); val s = Sim(r, e, truth = r.reversed(), seed = k)
+            if (at > 0) s.run(at)
+            // premuto quando il verso mostrato è ancora quello del file; altrimenti è già stato riconosciuto
+            if (!e.forward) { assertEquals(r.length - s.s, e.positionAt(s.t), 250.0, "$nome $k $at"); continue }
+            val ev = e.turnAround(s.t); e.event(ev); s.events += ev
+            if (nome == "linea" && at == 0.0) continue // senza posizioni non si può sapere da che capo si parte
+            assertTrue(e.forward); assertEquals(s.s, e.positionAt(s.t), 120.0, "$nome $k $at")
+            s.maxErr = 0.0; s.run(); s.idle(120.0); s.finish()
+            assertTrue(s.maxErr < 250, "$nome $k $at: ${s.maxErr}"); assertTrue(e.state(s.t).arrived, "$nome $k $at")
+            assertEquals(r.length, e.stats(s.t).distance, r.length * 0.08, "$nome $k $at")
+            val x = HikeEngine.replay(r, PaceModel(), Sim.T0, GpsMode.BALANCED, Shapes.dem, s.raw, s.events, learn = true)
+            assertEquals(e.stats(s.t).distance, x.stats(s.t).distance, 1.0)
+        }
+    }
+
+    @Test fun `sono qui non cambia il verso`() {
+        val r = Shapes.loop(); val e = engine(r); val s = Sim(r, e, truth = r.reversed()).run(r.length * 0.4)
+        assertFalse(e.forward); val d = e.stats(s.t).distance
+        e.event(HikeEvent.Here(s.t, r.length - s.s - 300, e.forward))
+        assertFalse(e.forward); assertEquals(d + 300, e.stats(s.t).distance, 120.0)
+    }
+
+    @Test fun `linea percorsa dalla fine senza dire niente`() {
+        val r = Shapes.route("linea", Shapes.line())
+        for (k in seeds) { val e = engine(r); val s = Sim(r, e, truth = r.reversed(), seed = k).run(r.length * 0.5)
+            assertFalse(e.forward, "seme $k"); assertEquals(r.length - s.s, e.positionAt(s.t), 200.0); assertEquals(s.s, e.stats(s.t).distance, 250.0) }
+    }
+
+    @Test fun `correzione a posteriori prima di un'inversione`() {
+        val r = Shapes.loop(); val e = engine(r); val s = Sim(r, e, truth = r.reversed()); s.events += e.turnAround(s.t + 600_000).also { }
+        s.run(1200.0); s.finish()
+        val ed = listOf(Edit.WasHere(Sim.T0 + 300_000, 300.0))
+        val x = HikeEngine.replay(r, PaceModel(), Sim.T0, GpsMode.BALANCED, Shapes.dem, s.raw, s.events, ed)
+        assertTrue(x.track.any { it.t == Sim.T0 + 300_000 && abs(it.s - 300) < 1 }, "punto indicato non rispettato")
+    }
+
+    @Test fun `la posizione vera si vede sempre`() {
+        val r = Shapes.route("linea", Shapes.line()); val p = r.at(1000.0); val now = Sim.T0
+        fun at(dx: Double, age: Long = 0) = whereAmI(Fix(now - age, p.lat, p.lon + dx / 79_000, Double.NaN, 8.0), now, r, 1000.0)
+        at(5.0).let { assertNull(it.onRoute); assertTrue(it.me!!.distTo(p) < 10) }
+        at(200.0).let { assertEquals(200.0, it.me!!.distTo(p), 5.0); assertNotNull(it.onRoute); assertEquals(200.0, it.away!!, 25.0) }
+        at(5.0, 600_000).let { assertTrue(it.old); assertNotNull(it.me); assertNotNull(it.onRoute) }
+        whereAmI(Fix(now, r.at(2500.0).lat, r.at(2500.0).lon, Double.NaN, 8.0), now, r, 1000.0).let { assertTrue(it.me!!.distTo(r.at(2500.0)) < 10); assertNotNull(it.onRoute) }
+        assertNull(whereAmI(null, now, r, 0.0).me)
     }
 
     @Test fun `salti brevi del GPS non danno allarme`() {

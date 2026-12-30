@@ -13,6 +13,8 @@ sealed class HikeEvent {
     @Serializable @SerialName("steps") data class Steps(override val t: Long, val count: Int) : HikeEvent()
     @Serializable @SerialName("here") data class Here(override val t: Long, val s: Double, val forward: Boolean = true) : HikeEvent()
     @Serializable @SerialName("route") class NewRoute(override val t: Long, val route: Route, val s: Double) : HikeEvent()
+    /** Cambio di verso, con [s] sul percorso di prima: se [reverse] il percorso si capovolge, altrimenti si conferma il suo verso. */
+    @Serializable @SerialName("turn") data class Turn(override val t: Long, val s: Double, val reverse: Boolean) : HikeEvent()
     @Serializable @SerialName("gps") data class Gps(override val t: Long, val on: Boolean) : HikeEvent()
     @Serializable @SerialName("end") data class End(override val t: Long) : HikeEvent()
 }
@@ -70,6 +72,7 @@ class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode:
             is HikeEvent.Steps -> pauses.steps(e.t, e.count)
             is HikeEvent.Gps -> { gpsOn = e.on; learnFrom = null }
             is HikeEvent.Here -> here(e)
+            is HikeEvent.Turn -> turn(e)
             is HikeEvent.NewRoute -> {
                 route = e.route; time = TimeProfile(e.route, pace)
                 filter = ProgressFilter(e.route, time!!).also { it.correct(e.s, true) }
@@ -85,14 +88,42 @@ class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode:
         val f = filter!!
         // Strada mancante o in più rispetto a quanto l'app credeva
         val from = track.lastOrNull { it.s >= 0 }?.s ?: old
-        if (e.s > from + 60) fill(r, from, e.s, track.lastOrNull()?.t ?: startT, e.t)
-        else if (e.s < from - 60) while (track.isNotEmpty() && track.last().estimated && track.last().s > e.s) track.removeAt(track.size - 1)
+        val dir = if (e.forward) 1 else -1; val ahead = (e.s - from) * dir
+        if (ahead > 60) fill(r, from, e.s, track.lastOrNull()?.t ?: startT, e.t)
+        else if (ahead < -60) while (track.isNotEmpty() && track.last().estimated && (track.last().s - e.s) * dir > 0) track.removeAt(track.size - 1)
         f.correct(e.s, e.forward)
         baseS = e.s; baseT = e.t; lastUpdate = e.t; manualT = e.t; measuredSinceManual = false
         maxS = e.s; learnFrom = null; arrivedT = 0; offRoute.reset()
         val p = r.at(e.s)
         track += TrackPt(e.t, p.lat, p.lon, p.ele, e.s, true)
         clean = Fix(e.t, p.lat, p.lon, p.ele, 25.0)
+    }
+
+    val forward get() = est()?.forward ?: true
+
+    /** Inverte il verso mostrato adesso, ritrovando la posizione dall'ultima misura. */
+    fun turnAround(t: Long): HikeEvent.Turn {
+        val r = route!!; val cur = positionAt(t)
+        val near = lastFix?.takeIf { t - it.t < 10 * 60_000 }?.let { r.passes(it.lat, it.lon, 60 + it.acc) }.orEmpty()
+        // anello appena iniziato: chi inverte è all'inizio dell'altro verso, non all'arrivo
+        val s = if (r.closed && forward && covered < 500) (if (near.isEmpty()) r.length - cur else near.max().let { if (it < 60) r.length else it })
+            else near.minByOrNull { abs(it - cur) } ?: cur
+        return HikeEvent.Turn(t, s, forward)
+    }
+
+    /** La progressiva può saltare da un capo all'altro senza che si sia camminato: conta solo la distanza vera. */
+    private fun unlink(s: Double) { track.lastOrNull()?.let { if (it.s >= 0 && abs(it.s - s) > 60) track[track.size - 1] = TrackPt(it.t, it.lat, it.lon, it.ele, -1.0, it.estimated) } }
+
+    private fun turn(e: HikeEvent.Turn) {
+        var r = route ?: return; var s = e.s
+        if (e.reverse) {
+            val len = r.length; s = len - s
+            r = r.reversed(); route = r; time = TimeProfile(r, pace); filter = ProgressFilter(r, time!!)
+            for (i in track.indices) { val p = track[i]; if (p.s >= 0) track[i] = TrackPt(p.t, p.lat, p.lon, p.ele, (len - p.s).coerceAtLeast(0.0), p.estimated) }
+        }
+        unlink(s)
+        filter!!.correct(s, true)
+        baseS = s; baseT = e.t; lastUpdate = e.t; maxS = s; learnFrom = null; arrivedT = 0; offRoute.reset()
     }
 
     /** Progressiva all'istante t: misurata se recente, altrimenti stimata da tempo, pendenza e velocità personale. */
@@ -121,7 +152,7 @@ class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode:
         val dt = (f.t - lastUpdate) / 1000.0
         val pausedSec = pauses.within(lastUpdate, f.t) / 1000.0
         flt.predict(max(0.0, dt - pausedSec))
-        val prevS = baseS; val prevMeasured = track.lastOrNull()?.takeIf { !it.estimated }
+        val prevS = baseS; val prevForward = flt.estimate.forward; val prevMeasured = track.lastOrNull()?.takeIf { !it.estimated }
         val (_, d) = r.nearest(f.lat, f.lon)
         val s0 = positionAt(f.t)
         val alarm = if (jump) false else offRoute.update(f.t, d, f.acc, r.unmatched.any { s0 in it.from..it.to })
@@ -133,10 +164,17 @@ class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode:
         val onRoute = d < 45 + f.acc
         val gap = prev != null && f.t - prev.t > 6 * 60_000 && gapBig(prev, f)
         if (onRoute) {
-            if ((gap || abs(e.s - prevS) > 400) && prev != null && abs(e.s - prevS) > 80) fill(r, prevS, e.s, prev.t, f.t)
+            val far = abs(e.s - prevS)
+            if ((gap || far > 400) && prev != null && far > 80) {
+                // si ricostruisce solo ciò che c'è stato il tempo di camminare; scoprire il verso opposto non è strada fatta
+                val room = if (gap) (f.t - prev.t) / 1000.0 * 2.5 + 200 else if (e.forward == prevForward) (f.t - startT) / 1000.0 * 2 - stats(f.t).distance else 0.0
+                if (far <= room) fill(r, prevS, e.s, prev.t, f.t) else unlink(e.s)
+            }
             baseS = e.s; baseT = f.t; maxS = max(maxS, e.s)
             covered += minOf(abs(e.s - prevS), max(60.0, dt * 2.5))
-            addPoint(f, e.s)
+            // se l'avanzamento creduto è lontano da dove si è davvero, si registra il punto vero
+            val there = r.at(e.s).let { distM(it.lat, it.lon, f.lat, f.lon) } < 120 + 2 * f.acc
+            addPoint(f, if (there) e.s else -1.0)
             if (learn && f.acc <= 30 && e.confidence > 0.85 && e.alternatives.isEmpty()) learnStep(r, f, e, prevMeasured != null) else learnFrom = null
             val end = if (e.forward) r.length - e.s else e.s
             if (end < 35 + f.acc.coerceAtMost(25.0) && covered > minOf(300.0, r.length * 0.4) && arrivedT == 0L && e.confidence > 0.5) arrivedT = f.t
@@ -257,16 +295,23 @@ class HikeEngine(route: Route?, val pace: PaceModel, val startT: Long, val mode:
         /** Ricostruisce lo stato da dati grezzi, eventi e correzioni. */
         fun replay(route: Route?, pace: PaceModel, start: Long, mode: GpsMode, dem: Elevation?, fixes: List<Fix>, events: List<HikeEvent>, edits: List<Edit> = emptyList(), learn: Boolean = false, thenLearn: Boolean = learn): HikeEngine {
             var a = start; var b = Long.MAX_VALUE
-            val drops = ArrayList<Edit.Drop>(); val here = ArrayList<HikeEvent>(); val pz = ArrayList<Edit.SetPause>()
-            for (e in edits) when (e) { is Edit.Trim -> { a = max(a, e.from); b = minOf(b, e.to) }; is Edit.Drop -> drops += e; is Edit.WasHere -> here += HikeEvent.Here(e.t, e.s); is Edit.SetPause -> pz += e }
+            val drops = ArrayList<Edit.Drop>(); val here = ArrayList<Edit.WasHere>(); val pz = ArrayList<Edit.SetPause>()
+            for (e in edits) when (e) { is Edit.Trim -> { a = max(a, e.from); b = minOf(b, e.to) }; is Edit.Drop -> drops += e; is Edit.WasHere -> here += e; is Edit.SetPause -> pz += e }
             val en = HikeEngine(route, pace, a, mode, dem, learn)
             val all = ArrayList<Pair<Long, Any>>()
             for (f in fixes) if (f.t in a..b && drops.none { f.t in it.from..it.to }) all += f.t to f
-            for (e in events + here) {
+            for (e in here) if (e.t in a..b) all += e.t to e
+            for (e in events) {
                 // cambi di percorso avvenuti prima del taglio restano validi
-                if (e is HikeEvent.End) all += minOf(e.t, b) to HikeEvent.End(minOf(e.t, b)) else if (e.t in a..b || e is HikeEvent.NewRoute && e.t < a) all += e.t to e
+                if (e is HikeEvent.End) all += minOf(e.t, b) to HikeEvent.End(minOf(e.t, b)) else if (e.t in a..b || (e is HikeEvent.NewRoute || e is HikeEvent.Turn) && e.t < a) all += e.t to e
             }
-            for ((_, x) in all.sortedBy { it.first }) if (x is Fix) en.fix(x) else en.event(x as HikeEvent)
+            var turns = all.count { (it.second as? HikeEvent.Turn)?.reverse == true }
+            for ((_, x) in all.sortedBy { it.first }) when (x) {
+                is Fix -> en.fix(x)
+                // la correzione è indicata sul percorso finale: prima di un'inversione va riportata nel verso di allora
+                is Edit.WasHere -> { val len = en.route?.length ?: 0.0; en.event(HikeEvent.Here(x.t, if (turns % 2 == 1) len - x.s else x.s, en.forward)) }
+                is HikeEvent -> { if (x is HikeEvent.Turn && x.reverse) turns--; en.event(x) }
+            }
             for (p in pz) {
                 val out = ArrayList<Pause>()
                 for (q in en.pauses.pauses) { if (q.to <= p.from || q.from >= p.to) out += q else { if (q.from < p.from) out += Pause(q.from, p.from); if (q.to > p.to) out += Pause(p.to, q.to) } }

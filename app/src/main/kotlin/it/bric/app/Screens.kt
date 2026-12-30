@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -231,18 +232,25 @@ fun StartButton(a: MainActivity, label: String, onStart: () -> Unit) {
 fun RouteScreen(a: MainActivity, d: Draft) {
     var id by remember { mutableStateOf(d.savedId) }; var r by remember { mutableStateOf(d.route) }; var matched by remember { mutableStateOf(d.matched) }
     var name by remember { mutableStateOf(d.route.name) }; var ren by remember { mutableStateOf(false) }; var del by remember { mutableStateOf(false) }; var near by remember { mutableStateOf<Double?>(null) }
-    var delay by remember { mutableStateOf(0) }; val ctl = remember { MapCtl() }; val prof = remember { G.profile }; var base by remember { mutableStateOf(d.route) }; var reps by remember { mutableStateOf(1) }
+    var delay by remember { mutableStateOf(0) }; val ctl = remember { MapCtl() }; val prof = remember { G.profile }; var base by remember { mutableStateOf(d.route) }; var reps by remember { mutableStateOf(1) }; var pick by remember { mutableStateOf<Double?>(null) }; var atEnd by remember { mutableStateOf(false) }
     LaunchedEffect(r) { ctl.route(r); ctl.fit(r.points()) }
+    val live = rememberLive(a, true); val gps = live?.fix ?: remember { lastFix(a) }; val head = rememberHeading(a, live != null, gps)
+    LaunchedEffect(gps, head, r) { val w = whereAmI(gps, System.currentTimeMillis(), r, null); ctl.me(w.me, head, w.old) }
+    LaunchedEffect(r, pick) { ctl.pick(pick?.let { r.at(it) }) }
+    // se il percorso è già salvato il verso scelto si conserva
+    fun reverse() { base = base.reversed(); r = if (reps > 1) base.repeated(reps) else base; pick = pick?.let { (r.length - it).coerceIn(0.0, r.length) }; if (reps == 1) id?.let { G.db.updateRoute(it, r) } }
     fun save(): Long { val i = id; if (i != null && r === d.route) { G.db.renameRoute(i, name); return i }; if (i != null && d.savedId == null) G.db.deleteRoute(i); return G.db.addRoute(r.renamed(name), d.gpx, matched).also { id = it; a.sketch = emptyList() } }
     fun start(x: Route) { if (id == null) save(); a.startHike(x.renamed(name), name) }
-    RouteContent(name, r, prof, delay, { delay = it }, id != null, d.outside, reps, { MapPane(ctl, it) }, { a.nav.back() }, { ren = true }, { del = true },
+    RouteContent(name, r, prof, delay, { delay = it }, id != null, d.outside, reps, { m -> Box(m) { MapPane(ctl, Modifier.fillMaxSize()); if (gps != null) RoundButton(Ic.Target, t(R.string.my_position), Modifier.align(Alignment.BottomEnd).padding(12.dp)) { ctl.center(gps.lat, gps.lon, 15.0) } } }, { a.nav.back() }, { ren = true }, { del = true },
         onAccept = { r = r.accepted(); base = base.accepted() }, onOriginal = if (d.original != null && !d.outside) ({ MapStore.bestFor(d.original.flatten())?.builder?.let { b -> val x = b.build(name, d.original, snap = false).route; r = x; base = x; matched = 0.0 } }) else null,
-        onReverse = { base = base.reversed(); r = if (reps > 1) base.repeated(reps) else base }, onRepeat = { n -> reps = n; r = if (n > 1) base.repeated(n) else base }, onSave = { save() },
+        onReverse = { reverse() }, onRepeat = { n -> reps = n; pick = null; r = if (n > 1) base.repeated(n) else base }, onSave = { save() },
         onShare = { a.share(G.shareFile("$name.gpx", Gpx.write(name, listOf(r.points()), bricJson = BricJson.encodeToString(SharedData.serializer(), SharedData(route = r))).toByteArray()), null, "application/gpx+xml") },
         startButton = { StartButton(a, t(R.string.start)) {
-            val f = lastFix(a)?.takeIf { System.currentTimeMillis() - it.t < 600_000 }; val s = f?.let { r.nearest(it.lat, it.lon) }
-            if (r.closed && s != null && s.second < 100 && s.first in 250.0..r.length - 250) near = s.first else start(r)
-        } })
+            val f = (live?.fix ?: lastFix(a))?.takeIf { System.currentTimeMillis() - it.t < 600_000 }; val s = f?.let { r.nearest(it.lat, it.lon) }
+            if (r.closed && s != null && s.second < 100 && s.first in 250.0..r.length - 250) near = s.first
+            else if (!r.closed && s != null && s.second < 100 && s.first > maxOf(r.length - 250, r.length / 2)) atEnd = true else start(r)
+        } }, pick = pick, onPick = { pick = it })
+    if (atEnd) Confirm(t(R.string.end_start_title), t(R.string.end_start_text), t(R.string.reverse), { atEnd = false; start(r) }, no = t(R.string.mid_no)) { atEnd = false; reverse(); start(r) }
     near?.let { s -> Confirm(t(R.string.mid_title), t(R.string.mid_text), t(R.string.mid_yes), { near = null; start(r) }, no = t(R.string.mid_no)) { near = null; start(r.startingAt(s)) } }
     if (ren) NameDialog(t(R.string.rename), name, { ren = false }) { name = it; id?.let { i -> G.db.renameRoute(i, it) }; ren = false }
     if (del) Confirm(t(R.string.delete), t(R.string.delete_route), t(R.string.delete), { del = false }) { id?.let(G.db::deleteRoute); a.nav.back() }
@@ -250,15 +258,17 @@ fun RouteScreen(a: MainActivity, d: Draft) {
 
 @Composable
 fun RouteContent(name: String, r: Route, prof: Profile, delayMin: Int, onDelay: (Int) -> Unit, saved: Boolean, outside: Boolean, reps: Int, map: @Composable (Modifier) -> Unit, onBack: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onAccept: () -> Unit, onOriginal: (() -> Unit)?,
-                 onReverse: () -> Unit, onRepeat: (Int) -> Unit, onSave: () -> Unit, onShare: () -> Unit, startButton: @Composable () -> Unit, now: Long = System.currentTimeMillis()) {
-    val sec = remember(r) { TimeProfile(r, prof.pace).total * prof.pace.pauseFactor }; val dep = now + delayMin * 60_000L; val eta = dep + (sec * 1000).toLong()
+                 onReverse: () -> Unit, onRepeat: (Int) -> Unit, onSave: () -> Unit, onShare: () -> Unit, startButton: @Composable () -> Unit, now: Long = System.currentTimeMillis(), pick: Double? = null, onPick: ((Double) -> Unit)? = null) {
+    val time = remember(r) { TimeProfile(r, prof.pace) }; val sec = time.total * prof.pace.pauseFactor; val dep = now + delayMin * 60_000L; val eta = dep + (sec * 1000).toLong()
     val e = r.at(r.length); val sunset = Sun.sunset(dep, e.lat, e.lon); val dark = sunset != null && eta > sunset
     Column(Modifier.fillMaxSize()) {
         TopBar(name, onBack) { IconButton(onShare, Modifier.size(52.dp)) { Icon(Ic.Share, t(R.string.share)) }; IconButton(onRename, Modifier.size(52.dp)) { Icon(Ic.Pencil, t(R.string.rename)) }; if (saved) IconButton(onDelete, Modifier.size(52.dp)) { Icon(Ic.Trash, t(R.string.delete)) } }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             map(Modifier.fillMaxWidth().height(300.dp))
-            ElevationChart(r, Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 6.dp, vertical = 6.dp))
+            ElevationChart(r, Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 6.dp, vertical = 6.dp), pick = pick, onPick = onPick)
             Column(Modifier.padding(horizontal = 20.dp)) {
+                Text(if (pick == null) t(R.string.direction_hint) else t(R.string.point_info, Fmt.km(pick), Fmt.m(r.at(pick).ele), Fmt.dur((time.total - time.remaining(pick)) * prof.pace.pauseFactor)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SoftButton(t(R.string.reverse), Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), Ic.Swap, onClick = onReverse)
                 Row { Datum(Fmt.dur(sec), t(R.string.duration_with, prof.text()), Modifier.weight(1.3f), true, MaterialTheme.colorScheme.primary); Datum(Fmt.km(r.length), t(R.string.distance), Modifier.weight(1f), true) }
                 Spacer(Modifier.height(10.dp))
                 Row { Datum("↑ ${Fmt.m(r.ascent)}", t(R.string.ascent), Modifier.weight(1.3f)); Datum("↓ ${Fmt.m(r.descent)}", t(R.string.descent), Modifier.weight(1f)) }
@@ -280,8 +290,7 @@ fun RouteContent(name: String, r: Route, prof: Profile, delayMin: Int, onDelay: 
                 val ps = r.pois.filter { it.type in listOf(PoiType.WATER, PoiType.WATER_UNKNOWN, PoiType.HUT, PoiType.BIVOUAC, PoiType.VIEW) }.take(14)
                 if (ps.isNotEmpty()) Section(t(R.string.along)) { for (p in ps) PoiRow(p, Fmt.km(p.s)) }
                 Section(t(R.string.options)) {
-                    SoftButton(t(R.string.reverse), Modifier.fillMaxWidth(), Ic.Undo, onClick = onReverse)
-                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) { Text(t(R.string.repeat, reps), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text(t(R.string.repeat, reps), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                         FilledTonalIconButton({ onRepeat((reps - 1).coerceAtLeast(1)) }, Modifier.size(52.dp)) { Text("−", style = MaterialTheme.typography.headlineSmall) }; Spacer(Modifier.width(8.dp)); FilledTonalIconButton({ onRepeat((reps + 1).coerceAtMost(20)) }, Modifier.size(52.dp)) { Text("+", style = MaterialTheme.typography.headlineSmall) } }
                 }
                 Text(t(R.string.disclaimer), Modifier.padding(vertical = 18.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -307,12 +316,24 @@ fun WalkScreen(a: MainActivity) {
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current; var ending by remember { mutableStateOf(false) }
     LaunchedEffect(owner) { owner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { HikeControl.refresh(); delay(5000) } } }
     LaunchedEffect(act) { if (act == null && !ending && a.nav.top is Screen.Walk) a.nav.back() }
-    LaunchedEffect(s, route, variant) {
+    var nav by remember { mutableStateOf(false) }; val live = rememberLive(a, s?.gpsOn == true)
+    val gps = listOfNotNull(live?.fix, s?.lastFix).maxByOrNull { it.t }; val head = rememberHeading(a, s != null, gps) ?: live?.course
+    val here = remember(gps, s, route) { whereAmI(gps, System.currentTimeMillis(), route, s?.s) }; val me = here.me ?: here.onRoute; var tall by remember { mutableStateOf(0) }
+    LaunchedEffect(here, head) { ctl.me(here.me, head, here.old); ctl.pos(here.onRoute, true) }
+    LaunchedEffect(here, head, nav, follow, pencil, pick) {
+        if (nav && follow && me != null && !pencil && pick == null) {
+            // senza bussola né movimento si guarda lungo il percorso
+            val b = head ?: route?.let { r -> s?.s?.let { x -> val k = if (s.forward) 1 else -1; bearing(r.at(x - 10 * k), r.at(x + 25 * k)).toFloat() } } ?: 0f
+            ctl.navigate(me, b, tall) }
+    }
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(nav) { view.keepScreenOn = nav; onDispose { view.keepScreenOn = false } }
+    LaunchedEffect(s, route, variant, here) {
         if (s == null) return@LaunchedEffect
-        val p = if (s.s != null && route != null && !s.offRoute) route.at(s.s!!) else s.lastFix?.let { Pt(it.lat, it.lon) }
-        ctl.route(variant ?: route, s.s ?: 0.0, s.forward); ctl.pos(p, s.estimated)
+        val p = me
+        ctl.route(variant ?: route, s.s ?: 0.0, s.forward)
         if (route == null) ctl.track(HikeControl.read { it.track.toList() } ?: emptyList())
-        if (first && (route != null || p != null)) { first = false; if (route != null) ctl.fit(route.points(), 70) else ctl.center(p!!.lat, p.lon, 15.0) } else if (follow && p != null && !pencil && pick == null) ctl.center(p.lat, p.lon)
+        if (first && (route != null || p != null)) { first = false; if (route != null) ctl.fit(route.points() + listOfNotNull(here.me), 70) else ctl.center(p!!.lat, p.lon, 15.0) } else if (follow && !nav && p != null && !pencil && pick == null) ctl.center(p.lat, p.lon)
     }
     LaunchedEffect(pick) { ctl.pick(pick?.let { route?.at(it) }) }
     LaunchedEffect(strokes) { val r = route; val b = MapStore.bestFor(strokes.flatMap { it.first })?.builder; if (strokes.isEmpty() || r == null || b == null) { variant = null; return@LaunchedEffect }
@@ -325,12 +346,14 @@ fun WalkScreen(a: MainActivity) {
     fun closePencil() { pencil = false; hand = false; strokes = emptyList(); variant = null }
     BackHandler(pencil || pick != null) { if (pencil) closePencil() else { pick = null; passes = emptyList() } }
     if (s != null) WalkContent(WalkUi(s, route, HikeControl.read { it.stats(s.t) } ?: HikeStats(0.0, 0.0, 0.0, 0.0, 0.0, 0.0)), pick, passes, pencil, hand, variant, varFrom,
-        map = { m -> Box(m) { MapPane(ctl, Modifier.fillMaxSize()); if (pencil && !hand) PencilLayer(ctl) { p, tol -> strokes = strokes + (p to tol) } } }, follow = follow,
-        onFollow = { follow = true; (if (s.s != null && route != null) route.at(s.s!!) else s.lastFix?.let { Pt(it.lat, it.lon) })?.let { ctl.center(it.lat, it.lon, 15.0) } },
-        onPick = { pick = it; passes = emptyList() }, onHere = { pick?.let { HikeControl.event(HikeEvent.Here(System.currentTimeMillis(), it)) }; pick = null; passes = emptyList(); HikeService.instance?.reschedule() }, onCancelPick = { pick = null; passes = emptyList() },
+        map = { m -> Box(m.onSizeChanged { tall = it.height }) { MapPane(ctl, Modifier.fillMaxSize()); if (pencil && !hand) PencilLayer(ctl) { p, tol -> strokes = strokes + (p to tol) } } }, follow = follow,
+        onFollow = { follow = true; if (!nav) me?.let { ctl.center(it.lat, it.lon, 15.5) } },
+        onPick = { pick = it; passes = emptyList() }, onHere = { pick?.let { HikeControl.event(HikeEvent.Here(System.currentTimeMillis(), it, s.forward)) }; pick = null; passes = emptyList(); HikeService.instance?.reschedule() }, onCancelPick = { pick = null; passes = emptyList() },
         onAmbiguous = { s.s?.let { x -> choose(0.0, 0.0, (s.alternatives + x).sorted()) } }, onPencil = { pencil = !pencil; if (!pencil) closePencil() }, onHand = { hand = !hand }, onUndo = { strokes = strokes.dropLast(1) },
         onAccept = { variant?.let { v -> HikeControl.event(HikeEvent.NewRoute(System.currentTimeMillis(), v, HikeControl.state.value?.s ?: varFrom)) }; closePencil() }, onCancel = { closePencil() },
-        onGps = { HikeControl.event(HikeEvent.Gps(System.currentTimeMillis(), !s.gpsOn)); HikeService.instance?.reschedule(true) }, onWhere = { a.nav.go(Screen.Where) }, onShare = { shareHike(a) }, onEnd = { end = true })
+        onGps = { HikeControl.event(HikeEvent.Gps(System.currentTimeMillis(), !s.gpsOn)); HikeService.instance?.reschedule(true) }, onWhere = { a.nav.go(Screen.Where) }, onShare = { shareHike(a) }, onEnd = { end = true },
+        onTurn = { HikeControl.read { it.turnAround(System.currentTimeMillis()) }?.let(HikeControl::event); pick = null; passes = emptyList(); HikeService.instance?.reschedule() },
+        nav = nav, onNav = { if (nav && follow) { nav = false; ctl.northUp(me) } else { nav = true; follow = true } }, away = here.away?.takeIf { it > 30 })
     if (end) Confirm(t(R.string.end_title), t(R.string.end_text), t(R.string.end_yes), { end = false }) { end = false; ending = true; G.scope.launch(Dispatchers.Main) { val id = withContext(Dispatchers.Default) { HikeControl.finish() }; if (id != null) a.nav.reset(Screen.History, Screen.HikeView(id)) } }
 }
 
@@ -351,7 +374,7 @@ fun shareHike(a: MainActivity) {
 
 @Composable
 fun WalkContent(u: WalkUi, pick: Double?, passes: List<Double>, pencil: Boolean, hand: Boolean, variant: Route?, varFrom: Double, map: @Composable (Modifier) -> Unit, follow: Boolean, onFollow: () -> Unit, onPick: (Double) -> Unit, onHere: () -> Unit, onCancelPick: () -> Unit, onAmbiguous: () -> Unit,
-                onPencil: () -> Unit, onHand: () -> Unit, onUndo: () -> Unit, onAccept: () -> Unit, onCancel: () -> Unit, onGps: () -> Unit, onWhere: () -> Unit, onShare: () -> Unit, onEnd: () -> Unit) {
+                onPencil: () -> Unit, onHand: () -> Unit, onUndo: () -> Unit, onAccept: () -> Unit, onCancel: () -> Unit, onGps: () -> Unit, onWhere: () -> Unit, onShare: () -> Unit, onEnd: () -> Unit, onTurn: () -> Unit = {}, nav: Boolean = false, onNav: () -> Unit = {}, away: Double? = null) {
     val s = u.st; val r = u.route; val c = MaterialTheme.colorScheme; var menu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(c.surface)) {
         // dati principali
@@ -372,6 +395,7 @@ fun WalkContent(u: WalkUi, pick: Double?, passes: List<Double>, pencil: Boolean,
             map(Modifier.fillMaxSize())
             Column(Modifier.align(Alignment.TopStart).padding(12.dp).padding(end = 76.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (s.offRoute) Chip(t(R.string.off_title), Ic.Warn, true)
+                if (away != null) Chip(t(R.string.away, Fmt.km(away)), Ic.Target, false)
                 if (s.arrived) Chip(t(R.string.arrived), Ic.Check, false)
                 if (!s.gpsOn) Chip(t(R.string.gps_is_off), Ic.Target, false, onGps) else if (s.estimated && s.lastFix != null) Chip(t(R.string.estimated), Ic.Target, false) else if (s.lastFix == null) Chip(t(R.string.searching), Ic.Target, false)
                 if (s.alternatives.isNotEmpty() && !pencil && pick == null) Chip(t(R.string.ambiguous), Ic.Target, false, onAmbiguous)
@@ -383,9 +407,11 @@ fun WalkContent(u: WalkUi, pick: Double?, passes: List<Double>, pencil: Boolean,
                 Box { RoundButton(Ic.Menu, t(R.string.menu)) { menu = true }
                     DropdownMenu(menu, { menu = false }) {
                         @Composable fun i(l: Int, f: () -> Unit) = DropdownMenuItem({ Text(t(l), style = MaterialTheme.typography.bodyLarge) }, { menu = false; f() }, Modifier.heightIn(min = 54.dp))
+                        if (r != null && !pencil) i(R.string.turn, onTurn)
                         i(if (s.gpsOn) R.string.gps_turn_off else R.string.gps_turn_on, onGps); i(R.string.share_trip, onShare); i(R.string.where, onWhere); i(R.string.end_yes, onEnd) } }
                 if (pencil) RoundButton(Ic.Hand, t(R.string.hand), active = hand, onClick = onHand)
                 if (r != null) RoundButton(if (pencil) Ic.Close else Ic.Pencil, t(R.string.variant), active = pencil, onClick = onPencil)
+                if (!pencil) RoundButton(Ic.Nav, t(R.string.nav), active = nav && follow, onClick = onNav)
                 if (!follow) RoundButton(Ic.Target, t(R.string.my_position), onClick = onFollow)
             }
         }

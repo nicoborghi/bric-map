@@ -61,6 +61,13 @@
     <string name="keep_original">Usa traccia originale</string>
     <string name="no_elevation">Mancano le quote: tempi e dislivello non sono affidabili.</string>
     <string name="reverse">Percorri al contrario</string>
+    <string name="turn">Inverti la direzione</string>
+    <string name="direction_hint">Le frecce indicano il verso. Scorri l\'altimetria per seguire il percorso sulla mappa.</string>
+    <string name="point_info">A %1$s · quota %2$s · dopo %3$s</string>
+    <string name="end_start_title">Sei alla fine del percorso</string>
+    <string name="end_start_text">Ti trovi dove il percorso arriva. Vuoi percorrerlo al contrario?</string>
+    <string name="nav">Vista navigatore</string>
+    <string name="away">A %1$s dal percorso</string>
     <string name="repeat">Ripetizioni: %1$d</string>
     <string name="disclaimer">La mappa descrive i sentieri noti a OpenStreetMap, non il loro stato di oggi. Frane, chiusure e tratti rovinati possono non comparire.</string>
     <string name="start">Parti</string>

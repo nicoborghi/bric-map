@@ -47,6 +47,7 @@ class Db(ctx: Context, name: String? = "bric.db") : SQLiteOpenHelper(ctx, name, 
     fun route(id: Long): Route? = list("SELECT data,name FROM route WHERE id=?", "$id") { BricJson.decodeFromString(Route.serializer(), gunzip(it.getBlob(0))).renamed(it.getString(1)) }.firstOrNull()
     fun routeGpx(id: Long): ByteArray? = list("SELECT gpx FROM route WHERE id=?", "$id") { it.getBlob(0) }.firstOrNull()
     fun renameRoute(id: Long, n: String) { writableDatabase.update("route", ContentValues().apply { put("name", n) }, "id=?", arrayOf("$id")) }
+    fun updateRoute(id: Long, r: Route) { writableDatabase.update("route", ContentValues().apply { put("length", r.length); put("up", r.ascent); put("down", r.descent); put("data", gzip(BricJson.encodeToString(Route.serializer(), r))) }, "id=?", arrayOf("$id")) }
     fun deleteRoute(id: Long) { writableDatabase.delete("route", "id=?", arrayOf("$id")) }
 
     // ── Uscite ──

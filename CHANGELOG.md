@@ -1,5 +1,15 @@
 # Novità
 
+## 1.0.2
+- La tua posizione vera si vede sempre, anche fuori dal percorso, con la distanza dal tracciato
+- Vista navigatore: mappa ravvicinata che ruota nella direzione in cui guardi
+- Partendo dalla fine del percorso non si aggiunge più strada mai fatta
+- Direzione del percorso: frecce sulla mappa e "Percorri al contrario" subito sotto l'altimetria
+- Scorrendo l'altimetria di un percorso vedi il punto sulla mappa, con quota e tempo
+- In cammino, dal menu: "Inverti la direzione"
+- Se parti dalla fine del percorso, Bric propone di percorrerlo al contrario
+- "Sono qui" non cambia più il verso di marcia
+
 ## 1.0.1
 - Icona nuova: il sentiero che sale al bric, all'alba
 - La mappa della Liguria si prepara da sola: prima, andando avanti senza toccare il pulsante, risultava mancante

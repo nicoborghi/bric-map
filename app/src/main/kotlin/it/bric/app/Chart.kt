@@ -21,7 +21,7 @@ import kotlin.math.max
 
 /** Altimetria: parte percorsa, posizione (vuota se stimata) e punti utili. Trascinando si sceglie un punto. */
 @Composable
-fun ElevationChart(route: Route, modifier: Modifier = Modifier, s: Double? = null, forward: Boolean = true, estimated: Boolean = false, pick: Double? = null, onPick: ((Double) -> Unit)? = null) {
+fun ElevationChart(route: Route, modifier: Modifier = Modifier, s: Double? = null, forward: Boolean = true, estimated: Boolean = false, pick: Double? = null, onPick: ((Double) -> Unit)? = null, paint: Tint? = null) {
     val c = MaterialTheme.colorScheme; val tm = rememberTextMeasurer(); val lab = MaterialTheme.typography.labelSmall.copy(color = c.onSurfaceVariant)
     val dens = LocalDensity.current; val padL = with(dens) { 14.dp.toPx() }
     val desc = t(R.string.chart_desc, Fmt.km(route.length), Fmt.m(route.ascent))
@@ -44,8 +44,13 @@ fun ElevationChart(route: Route, modifier: Modifier = Modifier, s: Double? = nul
         val tMax = tm.measure(Fmt.m(mx), lab); val tMin = tm.measure(Fmt.m(mn), lab); val tEnd = tm.measure(Fmt.km(route.length), lab)
         val icons = pois.map { it to Signs.poi(it.type.code, mark).asImageBitmap() }
         onDrawBehind {
-            drawPath(area, Brush.verticalGradient(listOf(c.primary.copy(alpha = .38f), c.primary.copy(alpha = .10f)), top, top + h))
-            drawPath(line, c.primary, style = Stroke(2.6.dp.toPx(), join = StrokeJoin.Round))
+            if (paint == null) {
+                drawPath(area, Brush.verticalGradient(listOf(c.primary.copy(alpha = .38f), c.primary.copy(alpha = .10f)), top, top + h))
+                drawPath(line, c.primary, style = Stroke(2.6.dp.toPx(), join = StrokeJoin.Round))
+            } else {
+                for (b in paint.bands) clipRect(x(b.from), 0f, x(b.to), size.height) { drawPath(area, paint.colors[b.k].copy(alpha = .82f)) }
+                drawPath(line, c.onSurface, style = Stroke(1.6.dp.toPx(), join = StrokeJoin.Round))
+            }
             for (u in route.unmatched) drawRect(c.tertiary.copy(alpha = .18f), Offset(x(u.from), top), Size(x(u.to) - x(u.from), h))
             if (s != null) {
                 val a = if (forward) padL else x(s); val b = if (forward) x(s) else padL + w

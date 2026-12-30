@@ -10,6 +10,10 @@
 
 **Avanzamento.** Filtro bayesiano su celle da circa 10 m lungo il percorso, nei due versi. Il movimento si misura in tempo di cammino previsto, così pendenza e passo personale separano i giri. "Sono qui" azzera le altre ipotesi.
 
+**Strada fatta.** La traccia registrata nasce solo dalle misure (`Recorder.kt`) e non dal filtro di avanzamento, che può credere al verso sbagliato: nella 1.0.1 un'uscita di circa 10 km ne segnava 59. Kalman avanti e indietro per rumore e salti, poi Viterbi sul percorso per disegnare le curve. "Sono qui" sposta l'avanzamento ma non inventa strada dove il GPS ha misurato. Limite: un salto lungo più misure lente e plausibili a piedi non si riconosce.
+
+**Luce.** Il sole si confronta con il profilo dei monti calcolato sul telefono dalle quote già scaricate, fino a 40 km: nessun dato in più nell'app. Vicino al bordo di una zona i monti oltre il confine mancano e l'app lo dice. Il bosco non è considerato.
+
 **Giri ripetuti.** Le ripetizioni si dichiarano nel percorso: diventano un'unica distanza progressiva.
 
 **Velocità.** Tobler per un fattore di profilo (0,85 Normale); 9 fasce di pendenza in scala logaritmica, con ritorno alla media personale dove i dati sono pochi. Impara solo da coppie di posizioni misurate, precise, senza pause, ambiguità o correzioni.

@@ -1,5 +1,14 @@
 # Novità
 
+## 1.1.0
+- Distanza, salita e traccia di un'uscita vengono solo dalle posizioni misurate, ripulite dagli errori del GPS: seguire il percorso al contrario o lasciarlo non aggiunge più strada
+- Le uscite già fatte si correggono da sole al primo avvio
+- GPX di un'uscita: la strada fatta ripulita, le misure originali o il percorso di partenza
+- Percorso e altimetria colorati per pendenza, luce, quota o passo previsto, prima di partire e in cammino
+- Luce: sole, ombra dei monti, crepuscolo e buio all'ora in cui passerai, con il profilo vero delle montagne
+- Orario in cui il sole sparisce davvero, in ogni punto e all'arrivo
+- Puoi scegliere giorno e ora di partenza
+
 ## 1.0.2
 - La tua posizione vera si vede sempre, anche fuori dal percorso, con la distanza dal tracciato
 - Vista navigatore: mappa ravvicinata che ruota nella direzione in cui guardi

@@ -41,7 +41,7 @@ class ScreenshotTest {
 
     private fun shot(name: String, dark: Boolean = false, c: @Composable () -> Unit) {
         rule.setContent { CompositionLocalProvider(LocalFakeMap provides true) { BricTheme(dark) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) { c() } } } }
-        rule.waitForIdle(); rule.onRoot().captureToImage().asAndroidBitmap().let { b -> File(out, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        repeat(40) { rule.waitForIdle(); if (name.first() == '1' && name[1] in '0'..'3') { rule.mainClock.advanceTimeBy(100); Thread.sleep(100) } }; rule.onRoot().captureToImage().asAndroidBitmap().let { b -> File(out, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
 
     private fun walkUi(frac: Double, gps: Boolean = true): WalkUi { HikeControl.start(route, route.name, t0); val t = walk(route, t0, 0.0, route.length * frac, .8); if (!gps) HikeControl.event(HikeEvent.Gps(t, false))
@@ -50,6 +50,16 @@ class ScreenshotTest {
 
     @Test fun home() = shot("1-home") { HomeContent(listOf(SavedRoute(1, "Anello del Monte di Portofino", t0, 11200.0, 640.0, 640.0, 1.0), SavedRoute(2, "Punta Martin da Acquasanta", t0, 9800.0, 870.0, 870.0, .97)), false, null, {}, {}, {}, {}, {}, {}, null) {} }
     @Test fun percorso() = shot("2-percorso") { RouteContent(route.name, route, Profile.defaults()[0], 0, {}, false, false, 1, { MapPane(MapCtl(), it) }, {}, {}, {}, {}, {}, {}, {}, {}, {}, { BigButton(t(R.string.start), Modifier.fillMaxWidth(), Ic.Walk) {} }, now = t0 + 4 * 3_600_000) }
+    private fun light() = System.getenv("BRIC_DATA")?.let { File(it, "out/liguria/liguria.dem") }?.takeIf { it.exists() }?.let { Light(route, Dem(it)) }
+    private fun tinted(name: String, m: Metric, dark: Boolean, l: Light?, shine: Shine?) { val now = t0 + 4 * 3_600_000; val time = TimeProfile(route, PaceModel())
+        shot(name, dark) { val p = rememberPaint(route, m, time, l, true, 0) { now + (time.tau(it) * 1000).toLong() }
+            if (p != null) assert(p.bands.last().to > route.length - 1)
+            RouteContent(route.name, route, Profile.defaults()[0], 0, {}, false, false, 1, { MapPane(MapCtl(), it.height(120.dp)) }, {}, {}, {}, {}, {}, {}, {}, {}, {}, { BigButton(t(R.string.start), Modifier.fillMaxWidth(), Ic.Walk) {} }, now = now, pick = route.length * .4, metric = m, paint = p, shine = shine, shineAt = shine) } }
+    @Test fun `percorso per pendenza`() = tinted("10-pendenza", Metric.SLOPE, false, null, null)
+    @Test fun `percorso per pendenza scuro`() = tinted("11-pendenza-scuro", Metric.SLOPE, true, null, null)
+    @Test fun `percorso per luce`() { val l = light() ?: return; tinted("12-luce", Metric.LIGHT, false, l, l.sun(route.length * .4, noonOf(t0)).let { Shine(it?.first, it?.second) }) }
+    @Test fun `cammino per pendenza`() { val u = walkUi(.35); shot("13-cammino-pendenza") { val p = rememberPaint(route, Metric.SLOPE, null, null, true, 0) { 0L }
+        WalkContent(u, null, emptyList(), false, false, null, 0.0, { MapPane(MapCtl(), it) }, true, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, metric = Metric.SLOPE, paint = p) } }
     @Test fun cammino() { val u = walkUi(.35); shot("3-cammino") { Walk(u) } }
     @Test fun `cammino scuro`() { val u = walkUi(.35); shot("4-cammino-scuro", true) { Walk(u) } }
     @Test fun `cammino stimato`() { val u = walkUi(.5, false); shot("5-stimato") { Walk(u) } }

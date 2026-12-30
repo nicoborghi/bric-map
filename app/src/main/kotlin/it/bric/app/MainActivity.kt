@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(b)
         enableEdgeToEdge()
         MapStore.load(); MapStore.ensureOwn()
+        G.scope.launch { refreshHikes() }
         G.scope.launch { if (HikeControl.recover() != null) withContext(Dispatchers.Main) { if (nav.top !is Screen.Walk) nav.go(Screen.Walk); startServiceSafe() } }
         setContent {
             val pref by G.themeFlow.collectAsState()

@@ -1,7 +1,6 @@
 package it.bric.core
 
-import kotlin.math.abs
-import kotlin.math.max
+import kotlin.math.*
 import kotlin.test.*
 
 /** Scenari della sezione 10.4 del brief, su più semi casuali. */
@@ -50,7 +49,8 @@ class ScenarioTest {
         val before = e.stats(s.t).distance; val etaBefore = e.state(s.t).eta!!
         e.event(HikeEvent.Here(s.t, s.s + lap * 2))
         assertTrue(e.state(s.t).eta!! < etaBefore)
-        assertEquals(before + 2 * lap, e.stats(s.t).distance, lap * 0.15)
+        // la strada fatta resta quella misurata: indicare il giro non ne inventa
+        assertEquals(before, e.stats(s.t).distance, lap * 0.15)
         s.run(lap * 3); assertEquals(lap * 5, e.positionAt(s.t), 200.0)
     }
 
@@ -94,7 +94,7 @@ class ScenarioTest {
         val r = Shapes.loop(); val e = engine(r); val s = Sim(r, e, truth = r.reversed()).run(r.length * 0.4)
         assertFalse(e.forward); val d = e.stats(s.t).distance
         e.event(HikeEvent.Here(s.t, r.length - s.s - 300, e.forward))
-        assertFalse(e.forward); assertEquals(d + 300, e.stats(s.t).distance, 120.0)
+        assertFalse(e.forward); assertEquals(d, e.stats(s.t).distance, 60.0, "il GPS misurato prevale")
     }
 
     @Test fun `linea percorsa dalla fine senza dire niente`() {
@@ -187,5 +187,38 @@ class ScenarioTest {
             println("${m.label}: ${(s.fixes / s.hours).toInt()} rilevamenti/ora, errore massimo ${s.maxErr.toInt()} m, CPU simulatore ${"%.2f".format(cpu / s.hours)} s/ora")
             if (m == GpsMode.BALANCED) assertTrue(s.fixes / s.hours <= 60, "troppi rilevamenti: ${s.fixes / s.hours}")
         }
+    }
+
+    /** Anello che non si chiude (700 m fra i due capi): è il caso che gonfiava le uscite. */
+    private fun openLoop() = Shapes.route("aperto", (0..200).map { val a = 0.45 + it / 200.0 * (2 * PI - 0.9); xy(1300 * sin(a), 1300 - 1300 * cos(a)) })
+
+    @Test fun `la distanza è quella camminata, in qualunque verso e con i salti del GPS`() {
+        val r = openLoop(); val close = r.at(r.length).distTo(r.at(0.0)); assertTrue(!r.closed && close > 600)
+        // al contrario e poi dritti fino alla macchina; da metà; fuori percorso all'inizio
+        val back = r.points().asReversed()
+        val truths = mapOf("dritto" to r, "rovescio" to r.reversed(), "rovescio e rientro" to Shapes.route("v", back + r.pt(0) + r.pt(r.size - 1)),
+            "da metà" to Shapes.route("v", r.reversed().cut(r.length / 2, r.length).points() + r.reversed().cut(0.0, r.length / 2).points()), "avanti e indietro" to Shapes.route("v", r.cut(0.0, 2000.0).points() + r.cut(0.0, 2000.0).points().asReversed()))
+        for ((nome, v) in truths) for (k in seeds) for (noise in listOf(6.0, 12.0)) {
+            val e = engine(r); val s = Sim(r, e, truth = v, seed = k, noise = noise, jumps = setOf(3, 11, 25, 45, 55), pauses = listOf(1300.0 to 1500.0)); s.run(); s.finish()
+            assertEquals(v.length, e.stats(s.t).distance, v.length * 0.04 + 250, "$nome $k $noise") // 250 m: due misure perse al giro di boa e in fondo
+            assertTrue(e.track.all { v.nearest(it.lat, it.lon).second < 60 }, "$nome $k $noise: punto dove non si è stati")
+            assertTrue(e.track.zipWithNext().all { (a, b) -> a.t <= b.t }, "$nome $k: tempi in disordine")
+            assertEquals(climb(v.ele).first, e.stats(s.t).ascent, 60.0, "$nome $k $noise salita")
+        }
+    }
+
+    @Test fun `il percorso scelto non cambia la strada fatta`() {
+        val r = openLoop()
+        for (k in seeds) { val s = Sim(r, engine(r), truth = r.reversed(), seed = k).run(); s.finish()
+            val d = listOf(r, r.reversed(), null).map { HikeEngine.replay(it, PaceModel(), Sim.T0, GpsMode.BALANCED, Shapes.dem, s.raw, s.events).stats(s.t).distance }
+            assertEquals(d[0], d[1], 5.0); assertEquals(d[0], d[2], d[0] * 0.05) }
+    }
+
+    @Test fun `ricostruire la traccia a ogni misura costa poco`() {
+        // sei ore a schermo acceso, una misura ogni 5 s
+        val r = Shapes.laps(6, 1500.0); val e = engine(r); val rnd = java.util.Random(1); var ms = 0.0; var worst = 0.0
+        for (i in 0 until 4300) { val p = r.at(i * 4.0); e.fix(Fix(Sim.T0 + i * 5000L, p.lat + rnd.nextGaussian() * 5e-5, p.lon + rnd.nextGaussian() * 5e-5, Double.NaN, 8.0))
+            if (i % 40 == 0) { val a = System.nanoTime(); e.stats(Sim.T0 + i * 5000L); val d = (System.nanoTime() - a) / 1e6; if (i > 2000) { ms += d; worst = max(worst, d) } } }
+        println("TRACCIA media ${"%.1f".format(ms / 57)} ms, massimo ${"%.1f".format(worst)} ms"); assertEquals(4299 * 4.0, e.stats(Sim.T0 + 4300 * 5000L).distance, 900.0); assertTrue(ms / 57 < 150)
     }
 }

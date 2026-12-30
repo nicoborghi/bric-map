@@ -66,4 +66,17 @@ class DataTest {
         val r = Updater.parse("[${rel("mappe")},${rel("v2.0.0", true)},${rel("v1.2.0")}]")!!; assertEquals("1.2.0", r.version); assertEquals("https://x/a.apk", r.apk); assertNull(Updater.parse("[]"))
     }
 
+
+    @Test fun `uscite passate ricalcolate e GPX scelto`() {
+        val r = demoRoute(); val t0 = 1_798_009_200_000L; HikeControl.start(r.reversed(), "Al contrario", t0)
+        val t1 = walk(r, t0, 0.0, r.length, .8); val id = HikeControl.finish(t1)!!; val good = G.db.hike(id)!!.stats!!.distance
+        assertEquals(r.length, good, r.length * .08 + 150)
+        // un'uscita salvata dalle versioni di prima, con la distanza gonfiata
+        G.db.endHike(id, t1, HikeStats(59_300.0, 3957.0, 3957.0, 1.0, 0.0, 44_000.0)); G.db.put("track", ""); refreshHikes()
+        assertEquals(good, G.db.hike(id)!!.stats!!.distance, 1.0)
+        val x = loadHike(id); val c = Gpx.parse(exportHike(x, Export.CLEAN)!!.second); val raw = Gpx.parse(exportHike(x, Export.RAW)!!.second)
+        assertEquals(good, c.segments.sumOf { polylineLength(it) }, 30.0); assertEquals(G.db.fixes(id).size, raw.segments.sumOf { it.size }); assertNotNull(exportHike(x, Export.PLAN))
+        // il verso è quello camminato, non quello del percorso
+        assertTrue(c.segments[0][0].distTo(r.at(0.0)) < 100)
+    }
 }

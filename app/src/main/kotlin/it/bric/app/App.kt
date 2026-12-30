@@ -34,6 +34,10 @@ object G {
     var alert: String get() = db.get("alert") ?: "vibrate"; set(v) = db.put("alert", v)
     /** auto, light, dark */
     var theme: String get() = db.get("theme") ?: "auto"; set(v) { db.put("theme", v); themeFlow.value = v }
+    /** Con cosa si colora il percorso, uguale in tutte le schermate. */
+    var metric: Metric get() = db.get("metric")?.let { m -> Metric.entries.firstOrNull { it.name == m } } ?: Metric.SLOPE; set(v) = db.put("metric", v.name)
+    /** Cresce quando cambiano i dati delle uscite passate. */
+    val hikesRev = MutableStateFlow(0)
     val themeFlow by lazy { MutableStateFlow(theme) }
     var onboarded: Boolean get() = db.get("onboarded") == "1"; set(v) = db.put("onboarded", if (v) "1" else "0")
 
@@ -109,6 +113,10 @@ object MapStore {
     fun bestFor(pts: List<Pt>): MapData? { val q = if (pts.size > 400) pts.filterIndexed { i, _ -> i % (pts.size / 200) == 0 } else pts; val cur = current.value?.pack?.id
         return packs.value.map { p -> p to q.count { p.covers(it.lat, it.lon) } }.filter { it.second > 0 }.maxWithOrNull(compareBy({ it.second }, { it.first.id == cur }))?.let { data(it.first) } }
     /** Quote di tutte le zone installate: un'uscita non dipende dalla mappa mostrata in quel momento. */
+    /** Quote attorno a un percorso, anche oltre il contorno delle zone: per l'ombra contano i monti vicini, non i confini. */
+    fun terrain(r: Route): Elevation { val la = r.lat.min() - .4..r.lat.max() + .4; val lo = r.lon.min() - .6..r.lon.max() + .6
+        val l = packs.value.filter { it.bbox[0] < lo.endInclusive && it.bbox[2] > lo.start && it.bbox[1] < la.endInclusive && it.bbox[3] > la.start }.mapNotNull { p -> runCatching { p.bbox to data(p).dem }.getOrNull() }
+        return object : Elevation { override fun at(lat: Double, lon: Double): Double { for ((b, d) in l) if (lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3]) { val z = d.at(lat, lon); if (!z.isNaN()) return z }; return Double.NaN } } }
     val dem = object : Elevation { override fun at(lat: Double, lon: Double): Double { for (p in packs.value) if (p.covers(lat, lon)) { val z = runCatching { data(p).dem.at(lat, lon) }.getOrDefault(Double.NaN); if (!z.isNaN()) return z }; return Double.NaN } }
 
     fun bundled(): Pack? = runCatching { G.ctx.assets.open("liguria.json").use { BricJson.decodeFromString(Pack.serializer(), it.readBytes().toString(Charsets.UTF_8)) } }.getOrNull()

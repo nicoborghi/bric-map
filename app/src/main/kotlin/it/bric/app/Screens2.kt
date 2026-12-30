@@ -37,7 +37,7 @@ import kotlin.math.min
 
 // ── Cronologia ────────────────────────────────────────────────
 @Composable
-fun HistoryScreen(a: MainActivity) { val l = remember { G.db.hikes() }
+fun HistoryScreen(a: MainActivity) { val rev by G.hikesRev.collectAsState(); val l = remember(rev) { G.db.hikes() }
     Column(Modifier.fillMaxSize()) { TopBar(t(R.string.history), { a.nav.back() })
         if (l.isEmpty()) Text(t(R.string.no_hikes), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyLarge)
         LazyColumn(contentPadding = PaddingValues(20.dp)) { items(l, { it.id }) { h -> ListRow(h.name, "${Fmt.day(h.start)}  ·  ${Fmt.km(h.stats?.distance ?: 0.0)}  ·  ${Fmt.dur(h.stats?.totalSec ?: 0.0)}", if (h.edits.isNotEmpty()) t(R.string.edited) else null) { a.nav.go(Screen.HikeView(h.id)) } } } } }
@@ -47,10 +47,30 @@ fun loadHike(id: Long, edits: List<Edit>? = null): HikeData { val h = G.db.hike(
     val e = HikeEngine.replay(G.db.hikeRoute(id), PaceModel(), h.start, GpsMode.valueOf(h.mode), MapStore.dem, G.db.fixes(id), G.db.events(id), edits ?: h.edits)
     return HikeData(h, e, e.stats(h.end ?: h.start), trackRoute(e.track)) }
 
+/** Cambia quando cambia il modo di ricostruire le uscite: quelle passate si rifanno una volta dai dati grezzi. */
+const val TRACK_VERSION = "2"
+fun refreshHikes() {
+    if (G.db.get("track") == TRACK_VERSION) return
+    var ok = true
+    for (h in G.db.hikes()) runCatching { G.db.setEdits(h.id, h.edits, loadHike(h.id).stats) }.onFailure { ok = false }
+    if (ok) G.db.put("track", TRACK_VERSION)
+    G.hikesRev.value++
+}
+
+/** Cosa si può salvare di un'uscita: la strada fatta ripulita, le misure grezze, il percorso di partenza. */
+enum class Export { CLEAN, RAW, PLAN }
+fun exportHike(x: HikeData, e: Export): Pair<String, ByteArray>? { val n = x.hike.name; val c = G.ctx
+    fun file(k: Int) = "$n - ${c.getString(k)}.gpx"
+    return when (e) {
+        Export.CLEAN -> { val tr = x.engine.track; val r = trackRoute(tr); if (tr.size < 2) null else file(R.string.gpx_f_clean) to Gpx.write(n, listOf(tr.map { Pt(it.lat, it.lon, it.ele, it.t) }), bricJson = r?.let { BricJson.encodeToString(SharedData.serializer(), SharedData(route = it.renamed(n), start = x.hike.start, stats = x.stats, track = tr)) }).toByteArray() }
+        Export.RAW -> G.db.fixes(x.hike.id).takeIf { it.size > 1 }?.let { f -> file(R.string.gpx_f_raw) to Gpx.write(n, listOf(f.map { Pt(it.lat, it.lon, it.ele, it.t) })).toByteArray() }
+        Export.PLAN -> G.db.hikeRoute(x.hike.id)?.let { r -> file(R.string.gpx_f_plan) to Gpx.write(n, listOf(r.points()), bricJson = BricJson.encodeToString(SharedData.serializer(), SharedData(route = r))).toByteArray() }
+    } }
+
 @Composable
 fun HikeScreen(a: MainActivity, id: Long) {
     var d by remember { mutableStateOf<HikeData?>(null) }; var edits by remember { mutableStateOf<List<Edit>?>(null) }; val ctl = remember { MapCtl() }; val scope = rememberCoroutineScope()
-    var edit by remember { mutableStateOf(false) }; var ren by remember { mutableStateOf(false) }; var del by remember { mutableStateOf(false) }; var range by remember { mutableStateOf(0f..1f) }; var first by remember { mutableStateOf(true) }; var was by remember { mutableStateOf<Double?>(null) }
+    var edit by remember { mutableStateOf(false) }; var ren by remember { mutableStateOf(false) }; var del by remember { mutableStateOf(false) }; var save by remember { mutableStateOf(false) }; var range by remember { mutableStateOf(0f..1f) }; var first by remember { mutableStateOf(true) }; var was by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(edits) { d = withContext(Dispatchers.Default) { edits?.let { e -> loadHike(id, e).also { G.db.setEdits(id, e, it.stats) } } ?: loadHike(id) }; d?.let { ctl.track(it.engine.track); if (first && it.engine.track.size > 1) { first = false; ctl.fit(it.engine.track.map { p -> Pt(p.lat, p.lon) }) } } }
     val x = d
     Column(Modifier.fillMaxSize()) {
@@ -61,8 +81,7 @@ fun HikeScreen(a: MainActivity, id: Long) {
             HikeSummary(x.hike.copy(edits = cur), x.stats, x.profile) { MapPane(ctl, it) }
             Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding()) {
                 BigButton(t(R.string.postcard), Modifier.fillMaxWidth()) { a.nav.go(Screen.Postcard(id)) }; Spacer(Modifier.height(10.dp))
-                Row { SoftButton(t(R.string.export_gpx), Modifier.weight(1f), Ic.Share) { val r = trackRoute(x.engine.track); val seg = x.engine.track.map { Pt(it.lat, it.lon, it.ele, it.t) }
-                    if (seg.size > 1) a.share(G.shareFile("${x.hike.name}.gpx", Gpx.write(x.hike.name, listOf(seg), bricJson = r?.let { BricJson.encodeToString(SharedData.serializer(), SharedData(route = it, start = t0, stats = x.stats, track = x.engine.track)) }).toByteArray()), null, "application/gpx+xml") }
+                Row { SoftButton(t(R.string.export_gpx), Modifier.weight(1f), Ic.Share) { save = true }
                     Spacer(Modifier.width(10.dp)); SoftButton(t(if (edit) R.string.close else R.string.correct), Modifier.weight(1f), Ic.Pencil) { edit = !edit } }
                 if (edit) Section(t(R.string.corrections)) {
                     Text(t(R.string.edit_hint), style = MaterialTheme.typography.bodyMedium)
@@ -81,6 +100,9 @@ fun HikeScreen(a: MainActivity, id: Long) {
         }
     }
     if (ren && x != null) NameDialog(t(R.string.rename), x.hike.name, { ren = false }) { n -> G.db.renameHike(id, n); ren = false; scope.launch { d = withContext(Dispatchers.Default) { loadHike(id) } } }
+    if (save && x != null) AlertDialog({ save = false }, { TextButton({ save = false }) { Text(t(R.string.cancel)) } }, title = { Text(t(R.string.gpx_title)) }, text = { Column {
+        for ((e, l, s) in listOf(Triple(Export.CLEAN, R.string.gpx_clean, R.string.gpx_clean_t), Triple(Export.RAW, R.string.gpx_raw, R.string.gpx_raw_t), Triple(Export.PLAN, R.string.gpx_plan, R.string.gpx_plan_t))) if (e != Export.PLAN || x.engine.route != null)
+            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { save = false; scope.launch { val f = withContext(Dispatchers.Default) { exportHike(x, e) }; if (f != null) a.share(G.shareFile(f.first, f.second), null, "application/gpx+xml") else a.message = a.getString(R.string.gpx_none) } }.padding(vertical = 10.dp, horizontal = 6.dp)) { Text(t(l), style = MaterialTheme.typography.titleMedium); Text(t(s), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } })
     if (del) Confirm(t(R.string.delete), t(R.string.delete_hike), t(R.string.delete), { del = false }) { G.db.deleteHike(id); a.nav.back() }
 }
 
@@ -324,7 +346,7 @@ fun SettingsScreen(a: MainActivity) {
     var profs by remember { mutableStateOf(G.db.profiles()) }; var sel by remember { mutableStateOf(G.profile.id) }; var mode by remember { mutableStateOf(G.mode) }; var alert by remember { mutableStateOf(G.alert) }; val theme by G.themeFlow.collectAsState()
     var new by remember { mutableStateOf(false) }; var del by remember { mutableStateOf<Profile?>(null) }; val scope = rememberCoroutineScope(); var rel by remember { mutableStateOf<Release?>(null) }; var upd by remember { mutableStateOf("") }; var file by remember { mutableStateOf<java.io.File?>(null) }
     val out = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { u -> if (u != null) scope.launch { a.message = withContext(Dispatchers.IO) { runCatching { a.contentResolver.openOutputStream(u)!!.use { it.write(Backup.export(G.db)) }; a.getString(R.string.backup_done) }.getOrElse { a.getString(R.string.backup_fail) } } } }
-    val inp = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) scope.launch { a.message = withContext(Dispatchers.IO) { runCatching { val n = Backup.import(G.db, Backup.parse(a.contentResolver.openInputStream(u)!!.use { it.readBytes() })); a.getString(R.string.restore_done, n) }.getOrElse { a.getString(R.string.restore_fail) } }; profs = G.db.profiles() } }
+    val inp = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) scope.launch { a.message = withContext(Dispatchers.IO) { runCatching { val n = Backup.import(G.db, Backup.parse(a.contentResolver.openInputStream(u)!!.use { it.readBytes() })); G.db.put("track", ""); refreshHikes(); a.getString(R.string.restore_done, n) }.getOrElse { a.getString(R.string.restore_fail) } }; profs = G.db.profiles() } }
     fun check() { upd = a.getString(R.string.checking); scope.launch { val r = withContext(Dispatchers.IO) { runCatching { Updater.check(true) } }; rel = r.getOrNull(); upd = if (r.isFailure) a.getString(R.string.check_fail) else if (rel == null) a.getString(R.string.up_to_date) else "" } }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { Updater.check(false) }.getOrNull() }?.let { rel = it } }
     Column(Modifier.fillMaxSize()) { TopBar(t(R.string.settings), { a.nav.back() }); Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding()) {

@@ -64,6 +64,12 @@ class MapCtl {
         set("unmatched", lines(r.unmatched.map { r.slice(it.from, it.to) }))
         set("ends", coll(listOf(point(r.at(if (forward) r.length else 0.0), "\"k\":\"end\""), point(r.at(if (forward) 0.0 else r.length), "\"k\":\"start\""))))
     }
+    /** Colori sopra il percorso, solo sulla parte ancora da fare. */
+    fun paint(r: Route?, p: Tint?, s: Double = 0.0, forward: Boolean = true) {
+        if (r == null || p == null) { set("paint", EMPTY); return }
+        val a = if (forward) s else 0.0; val b = if (forward) r.length else s
+        set("paint", coll(p.bands.mapNotNull { x -> val u = maxOf(a, x.from); val v = minOf(b, x.to); if (v - u < 1) null else feat(line(r.slice(u, v)), "\"c\":\"${String.format(Locale.ROOT, "#%06X", p.colors[x.k].toArgb() and 0xFFFFFF)}\"") }))
+    }
     fun track(p: List<TrackPt>) {
         val m = ArrayList<List<Pt>>(); val e = ArrayList<List<Pt>>()
         var i = 1
@@ -124,12 +130,13 @@ class MapCtl {
             val l = LineLayer(id, source).withProperties(PropertyFactory.lineColor(color), PropertyFactory.lineWidth(w), PropertyFactory.lineCap("round"), PropertyFactory.lineJoin("round"), *p)
             if (under != null) s.addLayerBelow(l, under) else s.addLayer(l)
         }
-        listOf("todo", "done", "unmatched", "track", "trackest", "draft", "ends", "pos", "pick", "stops", "regions", "me").forEach(::src)
+        listOf("todo", "done", "paint", "unmatched", "track", "trackest", "draft", "ends", "pos", "pick", "stops", "regions", "me").forEach(::src)
         fun byKind(on: String, sel: String, off: String) = Expression.match(Expression.get("k"), Expression.literal("on"), Expression.color(android.graphics.Color.parseColor(on)), Expression.literal("sel"), Expression.color(android.graphics.Color.parseColor(sel)), Expression.color(android.graphics.Color.parseColor(off)))
         s.addLayer(FillLayer("regions-f", "regions").withProperties(PropertyFactory.fillColor(byKind(teal, brick, if (dark) "#9FB0AE" else "#5C7071")), PropertyFactory.fillOpacity(.22f)))
         s.addLayer(LineLayer("regions-l", "regions").withProperties(PropertyFactory.lineColor(byKind(teal, brick, if (dark) "#9FB0AE" else "#5C7071")), PropertyFactory.lineWidth(1.6f)))
         ln("done-l", "done", if (dark) "#5E7675" else "#7F9A99", 5f, PropertyFactory.lineOpacity(.85f))
         ln("todo-c", "todo", stone, 9f); ln("todo-l", "todo", teal, 5.5f)
+        ln("paint-l", "paint", teal, 6.5f, PropertyFactory.lineCap("butt"), PropertyFactory.lineColor(Expression.toColor(Expression.get("c"))))
         ln("un-c", "unmatched", stone, 9f); ln("un-l", "unmatched", brick, 5f, PropertyFactory.lineCap("butt"), PropertyFactory.lineDasharray(arrayOf(1.6f, 1f)))
         ln("track-l", "track", if (dark) "#F2B84B" else "#C98A1B", 4f); ln("trackest-l", "trackest", if (dark) "#F2B84B" else "#C98A1B", 3.5f, PropertyFactory.lineCap("butt"), PropertyFactory.lineDasharray(arrayOf(1f, 1.2f)))
         ln("draft-c", "draft", stone, 9f); ln("draft-l", "draft", brick, 5.5f)
